@@ -1,0 +1,179 @@
+@import "tailwindcss";
+
+:root {
+  --bg-deep-space: #090714;
+  --bg-cosmic: #17102c;
+  --bg-night-sky: #25213b;
+  --accent-galaxy: #522b91;
+  --accent-nebula: #8b5cf6;
+  --accent-starlight: #c084fc;
+  --accent-supernova: #ec4899;
+  --text-moonlight: #f5f3ff;
+  --text-muted: #b7aed4;
+  --text-subtle: #8278a8;
+  --border-starlight: rgba(192, 132, 252, 0.16);
+  --border-nebula: rgba(139, 92, 246, 0.34);
+}
+
+@theme inline {
+  --color-deep-space: var(--bg-deep-space);
+  --color-cosmic: var(--bg-cosmic);
+  --color-night-sky: var(--bg-night-sky);
+  --color-galaxy: var(--accent-galaxy);
+  --color-nebula: var(--accent-nebula);
+  --color-starlight: var(--accent-starlight);
+  --color-supernova: var(--accent-supernova);
+  --color-moonlight: var(--text-moonlight);
+  --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --font-display: "Outfit Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", monospace;
+}
+
+html {
+  background-color: var(--bg-deep-space);
+  color: var(--text-moonlight);
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-deep-space);
+  color: var(--text-moonlight);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cosmic glass surface primitives */
+.cosmic-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(23, 16, 44, 0.84) 0%,
+    rgba(37, 33, 59, 0.62) 100%
+  );
+  border: 1px solid var(--border-starlight);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 18px 45px -24px rgba(9, 7, 20, 0.9),
+    inset 0 1px 0 0 rgba(245, 243, 255, 0.06);
+}
+
+.cosmic-glass-elevated {
+  background: linear-gradient(
+    155deg,
+    rgba(37, 33, 59, 0.86) 0%,
+    rgba(23, 16, 44, 0.92) 100%
+  );
+  border: 1px solid rgba(192, 132, 252, 0.22);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow:
+    0 24px 60px -28px rgba(82, 43, 145, 0.5),
+    inset 0 1px 0 0 rgba(245, 243, 255, 0.08);
+}
+
+.cosmic-border-glow {
+  transition:
+    border-color 260ms ease,
+    box-shadow 260ms ease,
+    transform 260ms ease;
+}
+
+.cosmic-border-glow:hover {
+  border-color: rgba(192, 132, 252, 0.36);
+  box-shadow:
+    0 22px 50px -24px rgba(139, 92, 246, 0.38),
+    0 0 24px -12px rgba(236, 72, 153, 0.26);
+}
+
+/* Subtle custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #090714;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(82, 43, 145, 0.55);
+  border-radius: 9999px;
+  border: 2px solid #090714;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 92, 246, 0.75);
+}
+
+/* Accessible focus outline */
+:focus-visible {
+  outline: 2px solid #c084fc;
+  outline-offset: 2px;
+}
+
+/* Subtle cosmic orbital rotation */
+@keyframes slow-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gentle-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-slow-orbit {
+  animation: slow-orbit 48s linear infinite;
+}
+
+.animate-gentle-float {
+  animation: gentle-float 6s ease-in-out infinite;
+}
+
+/* Reduced-motion enforcement (both OS preference and manual toggle) */
+html[data-reduced-motion="true"] {
+  scroll-behavior: auto;
+}
+
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="false"]) {
+    scroll-behavior: auto;
+  }
+
+  html:not([data-reduced-motion="false"]) *,
+  html:not([data-reduced-motion="false"]) *::before,
+  html:not([data-reduced-motion="false"]) *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
