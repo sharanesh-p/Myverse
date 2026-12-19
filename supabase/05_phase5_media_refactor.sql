@@ -34,9 +34,17 @@ REVOKE ALL ON TABLE public.media_items_pre_refactor_backup
   FROM PUBLIC, anon, authenticated;
 
 -- ----------------------------------------------------------------------------
--- 1. Drop legacy/named constraints idempotently & relax rigid column rules
+-- 1. Drop explicitly identified legacy/Phase-5 constraints & relax columns
 -- ----------------------------------------------------------------------------
--- Drop explicitly named constraints first so repeat runs never conflict
+-- In supabase/01_schema.sql, the inline CHECK constraints on category,
+-- release_year, and status receive PostgreSQL's standard {table}_{column}_check
+-- names:
+--   - media_items_category_check
+--   - media_items_release_year_check
+--   - media_items_status_check
+-- Dropping only these explicitly identified legacy names (plus our Phase 5
+-- named constraints for repeat-run safety) ensures unrelated constraints such
+-- as media_items_rating_check or media_items_wishlist_priority_check are untouched.
 ALTER TABLE public.media_items
   DROP CONSTRAINT IF EXISTS media_items_category_check,
   DROP CONSTRAINT IF EXISTS media_items_release_year_check,
@@ -44,29 +52,6 @@ ALTER TABLE public.media_items
   DROP CONSTRAINT IF EXISTS media_items_legacy_category_archived_check,
   DROP CONSTRAINT IF EXISTS media_items_related_anime_not_self_check,
   DROP CONSTRAINT IF EXISTS media_items_audio_path_music_only_check;
-
--- Also drop any earlier auto-named inline CHECK constraints on those columns
-DO $$
-DECLARE
-  r record;
-BEGIN
-  FOR r IN
-    SELECT conname
-    FROM pg_constraint
-    WHERE conrelid = 'public.media_items'::regclass
-      AND contype = 'c'
-      AND (
-        pg_get_constraintdef(oid) ILIKE '%category%'
-        OR pg_get_constraintdef(oid) ILIKE '%release_year%'
-        OR pg_get_constraintdef(oid) ILIKE '%status%'
-      )
-  LOOP
-    EXECUTE format(
-      'ALTER TABLE public.media_items DROP CONSTRAINT IF EXISTS %I',
-      r.conname
-    );
-  END LOOP;
-END $$;
 
 ALTER TABLE public.media_items
   ALTER COLUMN release_year DROP NOT NULL,
