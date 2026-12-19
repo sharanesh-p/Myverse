@@ -24,6 +24,7 @@ import {
   validateDiaryInput,
   validateMediaItemInput,
   validateOwnerProfileInput,
+  validateStandaloneCharacterInput,
   validateUuid,
   ValidationError,
 } from "@/lib/validation/adminSchemas";
@@ -64,6 +65,7 @@ function revalidateUniversePaths(extraPaths: string[] = []) {
     "/statistics",
     "/admin",
     "/admin/media",
+    "/admin/characters",
     "/admin/diary",
     "/admin/profile",
     ...extraPaths,
@@ -143,97 +145,43 @@ async function syncCharacterQuotes(
   }
 }
 
-async function syncAnimeCharacters(
+async function updateAnimeCharacterFocusMetadata(
   supabase: SupabaseClient,
   animeId: string,
-  characters: AnimeCharacterInput[]
+  characterId: string,
+  imagePosition: string | null
 ) {
-  const { data: existingChars, error: fetchErr } = await supabase
-    .from("anime_characters")
-    .select("id")
-    .eq("anime_id", animeId);
+  const { data: animeRow } = await supabase
+    .from("media_items")
+    .select("metadata")
+    .eq("id", animeId)
+    .maybeSingle();
 
-  if (fetchErr) {
-    throw new Error(`Failed to inspect anime characters: ${fetchErr.message}`);
+  if (!animeRow) return;
+
+  const existingMeta =
+    animeRow.metadata && typeof animeRow.metadata === "object"
+      ? { ...(animeRow.metadata as Record<string, unknown>) }
+      : {};
+
+  const existingFocus =
+    existingMeta.characterFocus &&
+    typeof existingMeta.characterFocus === "object"
+      ? { ...(existingMeta.characterFocus as Record<string, string>) }
+      : {};
+
+  if (imagePosition === null) {
+    delete existingFocus[characterId];
+  } else {
+    existingFocus[characterId] = imagePosition;
   }
 
-  const existingIds = new Set(
-    ((existingChars ?? []) as { id: string }[]).map((c) => c.id)
-  );
-  const keptIds = new Set(
-    characters
-      .map((c) => c.id)
-      .filter((id): id is string => Boolean(id && existingIds.has(id)))
-  );
+  existingMeta.characterFocus = existingFocus;
 
-  const removedIds = Array.from(existingIds).filter((id) => !keptIds.has(id));
-  if (removedIds.length > 0) {
-    const { error: delErr } = await supabase
-      .from("anime_characters")
-      .delete()
-      .in("id", removedIds)
-      .eq("anime_id", animeId);
-    if (delErr) {
-      throw new Error(`Failed to remove deleted characters: ${delErr.message}`);
-    }
-  }
-
-  for (let ci = 0; ci < characters.length; ci += 1) {
-    const charInput = characters[ci];
-    if (charInput.id && existingIds.has(charInput.id)) {
-      const { error: updErr } = await supabase
-        .from("anime_characters")
-        .update({
-          name: charInput.name,
-          image_url: charInput.imageUrl,
-          sort_order: ci,
-        })
-        .eq("id", charInput.id)
-        .eq("anime_id", animeId);
-
-      if (updErr) {
-        throw new Error(
-          `Failed to update character "${charInput.name}": ${updErr.message}`
-        );
-      }
-
-      await syncCharacterQuotes(supabase, charInput.id, charInput.quotes);
-    } else {
-      const { data: insertedChar, error: insErr } = await supabase
-        .from("anime_characters")
-        .insert({
-          anime_id: animeId,
-          name: charInput.name,
-          image_url: charInput.imageUrl,
-          sort_order: ci,
-        })
-        .select("id")
-        .single();
-
-      if (insErr || !insertedChar) {
-        throw new Error(
-          `Failed to create character "${charInput.name}": ${insErr?.message ?? "Insert failed"}`
-        );
-      }
-
-      if (charInput.quotes.length > 0) {
-        const quoteRows = charInput.quotes.map((q, qi) => ({
-          character_id: insertedChar.id,
-          quote_text: q.quoteText,
-          sort_order: qi,
-        }));
-        const { error: quoteErr } = await supabase
-          .from("character_quotes")
-          .insert(quoteRows);
-
-        if (quoteErr) {
-          throw new Error(
-            `Failed to save quotes for "${charInput.name}": ${quoteErr.message}`
-          );
-        }
-      }
-    }
-  }
+  await supabase
+    .from("media_items")
+    .update({ metadata: existingMeta })
+    .eq("id", animeId);
 }
 
 async function cleanupUnusedAudioObject(
@@ -387,7 +335,7 @@ export async function createMediaItemAction(
 ): Promise<ActionResult> {
   try {
     const { supabase } = await requireOwnerAction();
-    const { item, characters } = validateMediaItemInput(rawInput);
+    const { item } = validateMediaItemInput(rawInput);
 
     if (item.category === "manga" && item.related_anime_id) {
       const { data: animeRow, error: animeErr } = await supabase
@@ -418,16 +366,6 @@ export async function createMediaItemAction(
       return { ok: false, message: error?.message ?? "Failed to create media entry." };
     }
 
-    if (item.category === "anime" && characters.length > 0) {
-      try {
-        await syncAnimeCharacters(supabase, inserted.id, characters);
-      } catch (charErr) {
-        // Compensate by removing the newly created media row so partial data isn't stranded
-        await supabase.from("media_items").delete().eq("id", inserted.id);
-        throw charErr;
-      }
-    }
-
     revalidateUniversePaths([`/item/${inserted.slug}`]);
     return { ok: true, message: `Created "${item.title}".` };
   } catch (err) {
@@ -442,11 +380,11 @@ export async function updateMediaItemAction(
   try {
     const { supabase } = await requireOwnerAction();
     const validId = validateUuid(id, "media item ID");
-    const { item, characters } = validateMediaItemInput(rawInput, validId);
+    const { item } = validateMediaItemInput(rawInput, validId);
 
     const { data: existing, error: fetchErr } = await supabase
       .from("media_items")
-      .select("id, slug, category, audio_path")
+      .select("id, slug, category, audio_path, metadata")
       .eq("id", validId)
       .maybeSingle();
 
@@ -470,6 +408,22 @@ export async function updateMediaItemAction(
       }
     }
 
+    // Preserve character portrait focal positions stored in anime metadata
+    const existingMeta =
+      existing.metadata && typeof existing.metadata === "object"
+        ? (existing.metadata as Record<string, unknown>)
+        : null;
+    if (
+      item.category === "anime" &&
+      existingMeta?.characterFocus &&
+      typeof existingMeta.characterFocus === "object"
+    ) {
+      item.metadata = {
+        ...item.metadata,
+        characterFocus: existingMeta.characterFocus,
+      };
+    }
+
     const { error } = await supabase
       .from("media_items")
       .update(item)
@@ -477,10 +431,6 @@ export async function updateMediaItemAction(
 
     if (error) {
       return { ok: false, message: error.message };
-    }
-
-    if (item.category === "anime") {
-      await syncAnimeCharacters(supabase, validId, characters);
     }
 
     if (existing.audio_path && existing.audio_path !== item.audio_path) {
@@ -495,6 +445,212 @@ export async function updateMediaItemAction(
     ];
     revalidateUniversePaths(extra);
     return { ok: true, message: `Updated "${item.title}".` };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function createCharacterAction(
+  rawInput: Record<string, unknown>
+): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireOwnerAction();
+    const input = validateStandaloneCharacterInput(rawInput);
+
+    const { data: animeRow, error: animeErr } = await supabase
+      .from("media_items")
+      .select("id, slug")
+      .eq("id", input.animeId)
+      .eq("category", "anime")
+      .maybeSingle();
+
+    if (animeErr || !animeRow) {
+      return {
+        ok: false,
+        message: "Selected associated Anime entry was not found.",
+      };
+    }
+
+    const { count: existingCount } = await supabase
+      .from("anime_characters")
+      .select("id", { count: "exact", head: true })
+      .eq("anime_id", input.animeId);
+
+    const { data: insertedChar, error: insErr } = await supabase
+      .from("anime_characters")
+      .insert({
+        anime_id: input.animeId,
+        name: input.name,
+        image_url: input.imageUrl,
+        sort_order: existingCount ?? 0,
+      })
+      .select("id")
+      .single();
+
+    if (insErr || !insertedChar) {
+      return {
+        ok: false,
+        message: insErr?.message ?? "Unable to create character.",
+      };
+    }
+
+    if (input.quotes.length > 0) {
+      const quoteRows = input.quotes.map((q, idx) => ({
+        character_id: insertedChar.id,
+        quote_text: q.quoteText,
+        sort_order: idx,
+      }));
+      const { error: quoteErr } = await supabase
+        .from("character_quotes")
+        .insert(quoteRows);
+
+      if (quoteErr) {
+        await supabase
+          .from("anime_characters")
+          .delete()
+          .eq("id", insertedChar.id);
+        return {
+          ok: false,
+          message: `Failed to save quotes: ${quoteErr.message}`,
+        };
+      }
+    }
+
+    await updateAnimeCharacterFocusMetadata(
+      supabase,
+      input.animeId,
+      insertedChar.id,
+      input.imagePosition
+    );
+
+    revalidateUniversePaths([`/item/${animeRow.slug}`]);
+    return { ok: true, message: `Added character "${input.name}".` };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function updateCharacterAction(
+  id: string,
+  rawInput: Record<string, unknown>
+): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireOwnerAction();
+    const validId = validateUuid(id, "character ID");
+    const input = validateStandaloneCharacterInput(rawInput);
+
+    const { data: existingChar, error: existingErr } = await supabase
+      .from("anime_characters")
+      .select("id, anime_id")
+      .eq("id", validId)
+      .maybeSingle();
+
+    if (existingErr || !existingChar) {
+      return { ok: false, message: "Character not found." };
+    }
+
+    const { data: targetAnime, error: animeErr } = await supabase
+      .from("media_items")
+      .select("id, slug")
+      .eq("id", input.animeId)
+      .eq("category", "anime")
+      .maybeSingle();
+
+    if (animeErr || !targetAnime) {
+      return {
+        ok: false,
+        message: "Selected associated Anime entry was not found.",
+      };
+    }
+
+    const { error: updErr } = await supabase
+      .from("anime_characters")
+      .update({
+        anime_id: input.animeId,
+        name: input.name,
+        image_url: input.imageUrl,
+      })
+      .eq("id", validId);
+
+    if (updErr) {
+      return { ok: false, message: updErr.message };
+    }
+
+    await syncCharacterQuotes(supabase, validId, input.quotes);
+
+    const extraPaths = [`/item/${targetAnime.slug}`];
+
+    if (existingChar.anime_id !== input.animeId) {
+      const { data: oldAnime } = await supabase
+        .from("media_items")
+        .select("slug")
+        .eq("id", existingChar.anime_id)
+        .maybeSingle();
+
+      if (oldAnime?.slug) {
+        extraPaths.push(`/item/${oldAnime.slug}`);
+      }
+      await updateAnimeCharacterFocusMetadata(
+        supabase,
+        existingChar.anime_id,
+        validId,
+        null
+      );
+    }
+
+    await updateAnimeCharacterFocusMetadata(
+      supabase,
+      input.animeId,
+      validId,
+      input.imagePosition
+    );
+
+    revalidateUniversePaths(extraPaths);
+    return { ok: true, message: `Updated character "${input.name}".` };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function deleteCharacterAction(id: string): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireOwnerAction();
+    const validId = validateUuid(id, "character ID");
+
+    const { data: existingChar } = await supabase
+      .from("anime_characters")
+      .select("id, anime_id, name")
+      .eq("id", validId)
+      .maybeSingle();
+
+    if (!existingChar) {
+      return { ok: false, message: "Character not found." };
+    }
+
+    const { data: animeRow } = await supabase
+      .from("media_items")
+      .select("slug")
+      .eq("id", existingChar.anime_id)
+      .maybeSingle();
+
+    const { error } = await supabase
+      .from("anime_characters")
+      .delete()
+      .eq("id", validId);
+
+    if (error) {
+      return { ok: false, message: error.message };
+    }
+
+    await updateAnimeCharacterFocusMetadata(
+      supabase,
+      existingChar.anime_id,
+      validId,
+      null
+    );
+
+    revalidateUniversePaths(animeRow?.slug ? [`/item/${animeRow.slug}`] : []);
+    return { ok: true, message: `Deleted character "${existingChar.name}".` };
   } catch (err) {
     return handleActionError(err);
   }

@@ -10,10 +10,12 @@ import {
   mapDbOwnerProfileToDomain,
 } from "@/lib/supabase/mappers";
 import {
+  CharacterUniverseEntry,
   DiaryEntry,
   EntertainmentItem,
   MediaCategory,
   OwnerProfile,
+  RelatedAnimeSummary,
 } from "@/types/universe";
 
 export interface AdminDashboardBundle {
@@ -21,6 +23,8 @@ export interface AdminDashboardBundle {
   mediaItems: EntertainmentItem[];
   diaryEntries: DiaryEntry[];
   ownerProfile: OwnerProfile;
+  characters: CharacterUniverseEntry[];
+  animeOptions: RelatedAnimeSummary[];
   counts: {
     totalMedia: number;
     publishedMedia: number;
@@ -30,6 +34,8 @@ export interface AdminDashboardBundle {
     sampleMedia: number;
     realMedia: number;
     diaryEntries: number;
+    characters: number;
+    quotes: number;
   };
 }
 
@@ -71,6 +77,35 @@ export async function fetchAdminDashboardBundle(): Promise<AdminDashboardBundle>
     { includePrivate: true }
   );
 
+  const animeItems = mediaItems
+    .filter((i) => i.category === "anime")
+    .sort((a, b) => a.title.localeCompare(b.title));
+
+  const animeOptions: RelatedAnimeSummary[] = animeItems.map((anime) => ({
+    id: anime.id,
+    slug: anime.slug,
+    title: anime.title,
+    coverImage: anime.coverImage,
+  }));
+
+  const characters: CharacterUniverseEntry[] = [];
+  for (const anime of animeItems) {
+    const summary: RelatedAnimeSummary = {
+      id: anime.id,
+      slug: anime.slug,
+      title: anime.title,
+      coverImage: anime.coverImage,
+    };
+    for (const character of anime.characters ?? []) {
+      characters.push({ character, anime: summary });
+    }
+  }
+
+  const totalQuotes = characters.reduce(
+    (sum, entry) => sum + entry.character.quotes.length,
+    0
+  );
+
   type DiaryJoinRow = DbDiaryEntryRow & {
     media_items?: { category: MediaCategory } | null;
   };
@@ -88,6 +123,8 @@ export async function fetchAdminDashboardBundle(): Promise<AdminDashboardBundle>
     mediaItems,
     diaryEntries,
     ownerProfile,
+    characters,
+    animeOptions,
     counts: {
       totalMedia: mediaItems.length,
       publishedMedia: mediaItems.filter((i) => i.isPublished).length,
@@ -97,6 +134,8 @@ export async function fetchAdminDashboardBundle(): Promise<AdminDashboardBundle>
       sampleMedia: mediaItems.filter((i) => i.isSampleData).length,
       realMedia: mediaItems.filter((i) => !i.isSampleData).length,
       diaryEntries: diaryEntries.length,
+      characters: characters.length,
+      quotes: totalQuotes,
     },
   };
 }

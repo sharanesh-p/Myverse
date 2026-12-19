@@ -1,10 +1,21 @@
 import { Suspense } from "react";
 import { StageOrchestrator } from "@/components/intro/StageOrchestrator";
+import { AppShell } from "@/components/layout/AppShell";
+import { UniverseHomeView } from "@/components/home/UniverseHomeView";
 import { fetchHomeBundle } from "@/lib/repositories/universeRepository";
 
 async function HomeContent() {
   const homeData = await fetchHomeBundle();
-  return <StageOrchestrator homeData={homeData} />;
+  return (
+    <StageOrchestrator
+      owner={homeData.owner}
+      mainContent={
+        <AppShell>
+          <UniverseHomeView data={homeData} />
+        </AppShell>
+      }
+    />
+  );
 }
 
 export default function HomePage() {

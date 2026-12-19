@@ -3,13 +3,17 @@
 import React from "react";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { useVisitorPreferences } from "@/context/VisitorContext";
-import type { HomeDataBundle } from "@/lib/repositories/universeRepository";
+import type { OwnerProfile } from "@/types/universe";
 import { CinematicIntro } from "./CinematicIntro";
 import { PersonalIntro } from "./PersonalIntro";
-import { AppShell } from "@/components/layout/AppShell";
-import { UniverseHomeView } from "@/components/home/UniverseHomeView";
 
-export function StageOrchestrator({ homeData }: { homeData: HomeDataBundle }) {
+export function StageOrchestrator({
+  owner,
+  mainContent,
+}: {
+  owner: OwnerProfile;
+  mainContent: React.ReactNode;
+}) {
   const { stage, isHydrated, reducedMotion } = useVisitorPreferences();
 
   // Brief dark obsidian hold during initial localStorage hydration to avoid intro flash
@@ -48,7 +52,7 @@ export function StageOrchestrator({ homeData }: { homeData: HomeDataBundle }) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.35 }}
           >
-            <PersonalIntro owner={homeData.owner} />
+            <PersonalIntro owner={owner} />
           </motion.div>
         )}
 
@@ -60,9 +64,7 @@ export function StageOrchestrator({ homeData }: { homeData: HomeDataBundle }) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.35 }}
           >
-            <AppShell>
-              <UniverseHomeView data={homeData} />
-            </AppShell>
+            {mainContent}
           </motion.div>
         )}
       </AnimatePresence>

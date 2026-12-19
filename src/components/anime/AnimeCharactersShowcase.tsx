@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import Image from "next/image";
-import { ChevronDown, MessageSquareQuote, Sparkles, User } from "lucide-react";
+import { ChevronDown, MessageSquareQuote, Sparkles } from "lucide-react";
 import { AnimeCharacter } from "@/types/universe";
 import { CosmicCard } from "@/components/ui/CosmicCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { CharacterPortrait } from "./CharacterPortrait";
 
 function CharacterCard({ character }: { character: AnimeCharacter }) {
   const [expanded, setExpanded] = useState(false);
@@ -14,29 +14,11 @@ function CharacterCard({ character }: { character: AnimeCharacter }) {
   return (
     <CosmicCard className="overflow-hidden flex flex-col justify-between">
       <div>
-        <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#090714]">
-          {character.imageUrl ? (
-            <Image
-              src={character.imageUrl}
-              alt={`${character.name} character portrait`}
-              fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              className="object-cover"
-            />
-          ) : (
-            <div className="h-full w-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#17102C] via-[#090714] to-[#522B91]/40 text-[#C084FC]">
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#C084FC]/25 bg-[#090714]/75">
-                <User className="h-7 w-7" aria-hidden />
-              </span>
-              <span className="text-[11px] uppercase tracking-[0.18em] text-[#8278A8]">
-                Character Portrait
-              </span>
-            </div>
-          )}
-          <div
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090714] via-[#090714]/20 to-transparent"
-            aria-hidden
-          />
+        <CharacterPortrait
+          name={character.name}
+          imageUrl={character.imageUrl}
+          imagePosition={character.imagePosition}
+        >
           {quoteCount > 0 && (
             <div className="absolute top-3 right-3">
               <StatusBadge
@@ -45,7 +27,7 @@ function CharacterCard({ character }: { character: AnimeCharacter }) {
               />
             </div>
           )}
-        </div>
+        </CharacterPortrait>
 
         <div className="p-4 sm:p-5 space-y-3">
           <h3 className="font-display text-lg font-semibold text-[#F5F3FF]">

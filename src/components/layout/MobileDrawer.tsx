@@ -18,9 +18,11 @@ const GROUPS: { key: NavItem["group"]; label: string }[] = [
 export function MobileDrawer({
   open,
   onClose,
+  adminSlot,
 }: {
   open: boolean;
   onClose: () => void;
+  adminSlot?: React.ReactNode;
 }) {
   const pathname = usePathname();
 
@@ -133,6 +135,9 @@ export function MobileDrawer({
                 );
               })}
             </nav>
+            {adminSlot && (
+              <div onClick={onClose}>{adminSlot}</div>
+            )}
           </motion.aside>
         </div>
       )}

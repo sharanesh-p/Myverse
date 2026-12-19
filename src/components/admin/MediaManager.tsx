@@ -47,23 +47,18 @@ import { GlowButton } from "@/components/ui/GlowButton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ImageUploadField } from "./ImageUploadField";
 import { AudioUploadField } from "./AudioUploadField";
-import {
-  AnimeCharacterDraft,
-  AnimeCharactersField,
-} from "./AnimeCharactersField";
 
 interface MediaFormState {
   id?: string;
   originalCategory?: MediaCategory;
   isLockedAnimeCategory?: boolean;
-  /** Empty string until owner chooses one of the 7 categories (e.g. for new entry or reclassifying legacy) */
+  /** Empty string until owner chooses one of the 6 active categories */
   category: "" | ActiveMediaCategory;
   title: string;
   slug: string;
   coverImage: string;
   coverAccent: string;
   // Category-specific relational/asset fields
-  characters: AnimeCharacterDraft[];
   relatedAnimeId: string;
   audioPath: string;
   audioPreviewUrl?: string;
@@ -120,7 +115,6 @@ function createEmptyForm(
     slug: "",
     coverImage: category ? DEFAULT_COVER_BY_CAT[category] : "",
     coverAccent: "#8B5CF6",
-    characters: [],
     relatedAnimeId: "",
     audioPath: "",
     audioPreviewUrl: undefined,
@@ -153,21 +147,6 @@ function itemToFormState(
     item.category === "anime" &&
     ((item.characters?.length ?? 0) > 0 || hasLinkedManga);
 
-  const characterDrafts: AnimeCharacterDraft[] =
-    item.category === "anime"
-      ? (item.characters ?? []).map((c) => ({
-          localKey: `char-${c.id}`,
-          id: c.id,
-          name: c.name,
-          imageUrl: c.imageUrl ?? "",
-          quotes: c.quotes.map((q) => ({
-            localKey: `quote-${q.id}`,
-            id: q.id,
-            quoteText: q.quoteText,
-          })),
-        }))
-      : [];
-
   return {
     id: item.id,
     originalCategory: item.category,
@@ -177,7 +156,6 @@ function itemToFormState(
     slug: item.slug,
     coverImage: item.coverImage,
     coverAccent: item.coverAccent,
-    characters: characterDrafts,
     relatedAnimeId:
       item.category === "manga" ? (item.relatedAnimeId ?? "") : "",
     audioPath: item.category === "music" ? (item.audioPath ?? "") : "",
@@ -270,7 +248,6 @@ export function MediaManager({
             : ""
           : prev.coverImage,
         // Clear incompatible category-specific state when switching categories
-        characters: nextCat === "anime" ? prev.characters : [],
         relatedAnimeId: nextCat === "manga" ? prev.relatedAnimeId : "",
         audioPath: nextCat === "music" ? prev.audioPath : "",
         audioPreviewUrl: nextCat === "music" ? prev.audioPreviewUrl : undefined,
@@ -309,19 +286,7 @@ export function MediaManager({
       moodTags: formState.moodTags,
     };
 
-    if (activeCat === "anime") {
-      payload.characters = formState.characters.map((c) => ({
-        ...(c.id ? { id: c.id } : {}),
-        name: c.name,
-        imageUrl: c.imageUrl || null,
-        quotes: c.quotes
-          .filter((q) => q.quoteText.trim().length > 0)
-          .map((q) => ({
-            ...(q.id ? { id: q.id } : {}),
-            quoteText: q.quoteText,
-          })),
-      }));
-    } else {
+    if (activeCat !== "anime") {
       payload.description = formState.description || null;
     }
 
@@ -818,26 +783,26 @@ export function MediaManager({
                     />
                   </div>
 
-                  {/* ANIME: Favourite Characters & Quotes (no description / no review) */}
+                  {/* ANIME: Characters managed in dedicated Characters section */}
                   {formState.category === "anime" && (
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2 text-xs text-[#8278A8] px-1">
+                    <div className="rounded-xl border border-[#C084FC]/20 bg-[#090714]/60 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                      <div className="flex items-start gap-2.5 text-xs text-[#B7AED4]">
                         <Users
-                          className="h-3.5 w-3.5 text-[#C084FC]"
+                          className="h-4 w-4 text-[#C084FC] shrink-0 mt-0.5"
                           aria-hidden
                         />
                         <span>
-                          Anime entries showcase cover artwork, favourite characters, and character quotes (no anime description or personal review).
+                          Favourite characters and quotes are managed in the
+                          dedicated <strong>Characters</strong> admin section.
                         </span>
                       </div>
-                      <AnimeCharactersField
-                        characters={formState.characters}
-                        onChange={(characters) =>
-                          setFormState((prev) =>
-                            prev ? { ...prev, characters } : prev
-                          )
-                        }
-                      />
+                      <Link
+                        href="/admin/characters"
+                        onClick={() => setFormState(null)}
+                        className="inline-flex items-center justify-center rounded-xl border border-[#C084FC]/30 bg-[#522B91]/40 px-3 py-1.5 text-xs font-medium text-[#F5F3FF] hover:bg-[#522B91]/65 transition-colors shrink-0"
+                      >
+                        Manage Characters
+                      </Link>
                     </div>
                   )}
 

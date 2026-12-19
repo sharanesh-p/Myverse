@@ -10,7 +10,6 @@ import {
   RotateCcw,
   Search,
   Sparkles,
-  User,
   Users,
   X,
 } from "lucide-react";
@@ -20,6 +19,7 @@ import { CosmicCard } from "@/components/ui/CosmicCard";
 import { DataStateNotice } from "@/components/ui/DataStateNotice";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { EmptyFilterState } from "@/components/collections/EmptyFilterState";
+import { CharacterPortrait } from "@/components/anime/CharacterPortrait";
 
 function GlobalCharacterCard({
   entry,
@@ -46,30 +46,12 @@ function GlobalCharacterCard({
           aria-expanded={expanded}
           className="text-left w-full flex-1 flex flex-col cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C084FC]"
         >
-          <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#090714]">
-            {character.imageUrl ? (
-              <Image
-                src={character.imageUrl}
-                alt={`${character.name} character portrait`}
-                fill
-                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-              />
-            ) : (
-              <div className="h-full w-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#17102C] via-[#090714] to-[#522B91]/40 text-[#C084FC]">
-                <span className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#C084FC]/25 bg-[#090714]/75">
-                  <User className="h-8 w-8" aria-hidden />
-                </span>
-                <span className="text-[11px] uppercase tracking-[0.18em] text-[#8278A8]">
-                  Character Portrait
-                </span>
-              </div>
-            )}
-            <div
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090714] via-[#090714]/25 to-transparent"
-              aria-hidden
-            />
-
+          <CharacterPortrait
+            name={character.name}
+            imageUrl={character.imageUrl}
+            imagePosition={character.imagePosition}
+            imageClassName="transition-transform duration-500 group-hover:scale-[1.04]"
+          >
             <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
               <StatusBadge label={anime.title} tone="nebula" />
               {quoteCount > 0 && (
@@ -79,7 +61,7 @@ function GlobalCharacterCard({
                 />
               )}
             </div>
-          </div>
+          </CharacterPortrait>
 
           <div className="p-4 sm:p-5 space-y-2.5 flex-1">
             <div className="flex items-center justify-between gap-2">

@@ -321,7 +321,7 @@ export const fetchCharacterUniverse = cache(
       const { data, error } = await supabase
         .from("anime_characters")
         .select(
-          "id, anime_id, name, image_url, sort_order, created_at, updated_at, character_quotes(id, character_id, quote_text, sort_order), media_items!inner(id, slug, title, cover_url, is_published, category, is_sample_data)"
+          "id, anime_id, name, image_url, sort_order, created_at, updated_at, character_quotes(id, character_id, quote_text, sort_order), media_items!inner(id, slug, title, cover_url, is_published, category, is_sample_data, metadata)"
         )
         .eq("media_items.category", "anime")
         .eq("media_items.is_published", true)
@@ -351,6 +351,7 @@ export const fetchCharacterUniverse = cache(
         is_published: boolean;
         category: string;
         is_sample_data: boolean;
+        metadata?: Record<string, unknown> | null;
       };
 
       type JoinedCharRow = DbAnimeCharacterRow & {
@@ -358,9 +359,9 @@ export const fetchCharacterUniverse = cache(
       };
 
       const rows = (data ?? []) as unknown as JoinedCharRow[];
-      const mappedCharacters = mapDbAnimeCharactersToDomain(rows);
       const animeByCharId = new Map<string, RelatedAnimeSummary>();
       const animeOptionsMap = new Map<string, RelatedAnimeSummary>();
+      const focusByCharId: Record<string, string> = {};
       let hasSampleRows = false;
 
       for (const row of rows) {
@@ -380,7 +381,17 @@ export const fetchCharacterUniverse = cache(
         };
         animeByCharId.set(row.id, summary);
         animeOptionsMap.set(summary.id, summary);
+
+        const focusMap = animeRow.metadata?.characterFocus;
+        if (focusMap && typeof focusMap === "object") {
+          const pos = (focusMap as Record<string, unknown>)[row.id];
+          if (typeof pos === "string" && pos.trim()) {
+            focusByCharId[row.id] = pos.trim();
+          }
+        }
       }
+
+      const mappedCharacters = mapDbAnimeCharactersToDomain(rows, focusByCharId);
 
       const entries: CharacterUniverseEntry[] = mappedCharacters
         .map((character) => {

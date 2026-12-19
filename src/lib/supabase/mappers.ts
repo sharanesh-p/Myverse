@@ -187,7 +187,8 @@ function mapCategoryMetadata(
 }
 
 export function mapDbAnimeCharactersToDomain(
-  rows: DbAnimeCharacterRow[]
+  rows: DbAnimeCharacterRow[],
+  characterFocusById?: Record<string, string>
 ): AnimeCharacter[] {
   return [...rows]
     .sort((a, b) => a.sort_order - b.sort_order)
@@ -201,11 +202,15 @@ export function mapDbAnimeCharactersToDomain(
           sortOrder: q.sort_order,
         }));
 
+      const rawPos = characterFocusById?.[charRow.id];
+
       return {
         id: charRow.id,
         animeId: charRow.anime_id,
         name: charRow.name,
         imageUrl: charRow.image_url ?? undefined,
+        imagePosition:
+          typeof rawPos === "string" && rawPos.trim() ? rawPos.trim() : undefined,
         sortOrder: charRow.sort_order,
         quotes,
       };

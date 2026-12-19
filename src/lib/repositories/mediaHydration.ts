@@ -88,6 +88,21 @@ export async function hydrateMediaItems(
       : Promise.resolve([]),
   ]);
 
+  const animeFocusById = new Map<string, Record<string, string>>();
+  for (const row of rows) {
+    if (
+      row.category === "anime" &&
+      row.metadata &&
+      typeof row.metadata.characterFocus === "object" &&
+      row.metadata.characterFocus !== null
+    ) {
+      animeFocusById.set(
+        row.id,
+        row.metadata.characterFocus as Record<string, string>
+      );
+    }
+  }
+
   const charsByAnimeId = new Map<string, AnimeCharacter[]>();
   if (!charsRes.error && Array.isArray(charsRes.data)) {
     const groupedRows = new Map<string, DbAnimeCharacterRow[]>();
@@ -97,7 +112,10 @@ export async function hydrateMediaItems(
       groupedRows.set(cRow.anime_id, list);
     }
     for (const [aId, list] of groupedRows.entries()) {
-      charsByAnimeId.set(aId, mapDbAnimeCharactersToDomain(list));
+      charsByAnimeId.set(
+        aId,
+        mapDbAnimeCharactersToDomain(list, animeFocusById.get(aId))
+      );
     }
   }
 

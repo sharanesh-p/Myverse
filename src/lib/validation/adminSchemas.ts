@@ -5,6 +5,7 @@ import {
   WishlistPriority,
 } from "@/types/universe";
 import { ACTIVE_CATEGORIES } from "@/lib/universeFormatters";
+import { resolveCharacterImagePosition } from "@/lib/anime/characterPortrait";
 
 const VALID_CATEGORIES: ActiveMediaCategory[] = [...ACTIVE_CATEGORIES];
 
@@ -150,61 +151,52 @@ export interface MediaItemMutationPayload {
 
 export interface ValidatedMediaSubmission {
   item: MediaItemMutationPayload;
-  characters: AnimeCharacterInput[];
 }
 
-function validateAnimeCharactersInput(rawChars: unknown): AnimeCharacterInput[] {
-  if (rawChars === undefined || rawChars === null) return [];
-  if (!Array.isArray(rawChars)) {
-    throw new ValidationError("Favourite characters list is invalid.");
+export interface StandaloneCharacterInput {
+  name: string;
+  animeId: string;
+  imageUrl: string;
+  imagePosition: string;
+  quotes: CharacterQuoteInput[];
+}
+
+export function validateStandaloneCharacterInput(
+  raw: Record<string, unknown>
+): StandaloneCharacterInput {
+  const name = reqString(raw.name, "Character name", 120);
+  const animeId = validateUuid(raw.animeId, "associated anime");
+  const imageUrl = sanitizeImageUrl(raw.imageUrl, "Character portrait image");
+  const imagePosition = resolveCharacterImagePosition(
+    typeof raw.imagePosition === "string" ? raw.imagePosition : undefined
+  );
+
+  const rawQuotes = Array.isArray(raw.quotes) ? raw.quotes : [];
+  if (rawQuotes.length > 25) {
+    throw new ValidationError(`Character "${name}" may have at most 25 quotes.`);
   }
-  if (rawChars.length > 40) {
-    throw new ValidationError("You can attach at most 40 favourite characters per anime.");
+
+  const quotes: CharacterQuoteInput[] = [];
+  for (const qEntry of rawQuotes) {
+    if (!qEntry || typeof qEntry !== "object") continue;
+    const qObj = qEntry as Record<string, unknown>;
+    const quoteText = optString(qObj.quoteText, 1200);
+    if (!quoteText) continue;
+
+    let quoteId: string | undefined;
+    if (typeof qObj.id === "string" && qObj.id.trim()) {
+      quoteId = validateUuid(qObj.id, "Character quote ID");
+    }
+    quotes.push({ id: quoteId, quoteText });
   }
 
-  return rawChars.map((entry, idx) => {
-    if (!entry || typeof entry !== "object") {
-      throw new ValidationError(`Character #${idx + 1} is malformed.`);
-    }
-    const obj = entry as Record<string, unknown>;
-    const name = reqString(obj.name, `Character #${idx + 1} name`, 120);
-
-    let charId: string | undefined;
-    if (typeof obj.id === "string" && obj.id.trim()) {
-      charId = validateUuid(obj.id, `Character #${idx + 1} ID`);
-    }
-
-    let imageUrl: string | null = null;
-    if (typeof obj.imageUrl === "string" && obj.imageUrl.trim()) {
-      imageUrl = sanitizeImageUrl(obj.imageUrl, `${name} portrait`);
-    }
-
-    const rawQuotes = Array.isArray(obj.quotes) ? obj.quotes : [];
-    if (rawQuotes.length > 25) {
-      throw new ValidationError(`Character "${name}" may have at most 25 quotes.`);
-    }
-
-    const quotes: CharacterQuoteInput[] = [];
-    for (const qEntry of rawQuotes) {
-      if (!qEntry || typeof qEntry !== "object") continue;
-      const qObj = qEntry as Record<string, unknown>;
-      const quoteText = optString(qObj.quoteText, 1200);
-      if (!quoteText) continue;
-
-      let quoteId: string | undefined;
-      if (typeof qObj.id === "string" && qObj.id.trim()) {
-        quoteId = validateUuid(qObj.id, "Character quote ID");
-      }
-      quotes.push({ id: quoteId, quoteText });
-    }
-
-    return {
-      id: charId,
-      name,
-      imageUrl,
-      quotes,
-    };
-  });
+  return {
+    name,
+    animeId,
+    imageUrl,
+    imagePosition,
+    quotes,
+  };
 }
 
 export function validateMediaItemInput(
@@ -288,15 +280,6 @@ export function validateMediaItemInput(
 
   let relatedAnimeId: string | null = null;
   let audioPath: string | null = null;
-  let characters: AnimeCharacterInput[] = [];
-
-  if (category === "anime") {
-    characters = validateAnimeCharactersInput(raw.characters);
-  } else if (Array.isArray(raw.characters) && raw.characters.length > 0) {
-    throw new ValidationError(
-      "Favourite characters are only supported for Anime entries."
-    );
-  }
 
   if (category === "manga") {
     const rawAnimeId = optString(raw.relatedAnimeId, 64);
@@ -340,7 +323,6 @@ export function validateMediaItemInput(
       audio_path: audioPath,
       metadata,
     },
-    characters,
   };
 }
 

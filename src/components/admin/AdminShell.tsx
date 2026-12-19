@@ -12,6 +12,7 @@ import {
   NotebookPen,
   Sparkles,
   UserCog,
+  Users,
   X,
 } from "lucide-react";
 import { MotionConfig } from "framer-motion";
@@ -24,6 +25,7 @@ import { cn } from "@/lib/cn";
 const ADMIN_NAV = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/media", label: "Media Library", icon: Layers },
+  { href: "/admin/characters", label: "Characters", icon: Users },
   { href: "/admin/diary", label: "Diary Notes", icon: NotebookPen },
   { href: "/admin/profile", label: "Owner Profile", icon: UserCog },
 ];
@@ -114,10 +116,10 @@ export function AdminShell({
 
             <Link
               href="/"
-              className="flex items-center justify-center gap-2 rounded-xl border border-[#C084FC]/20 bg-[#17102C]/70 px-3 py-2 text-xs font-medium text-[#B7AED4] hover:text-[#F5F3FF] hover:border-[#C084FC]/45 transition-colors"
+              className="flex items-center justify-center gap-2 rounded-xl border border-[#C084FC]/30 bg-[#17102C]/85 px-3 py-2 text-xs font-medium text-[#F5F3FF] hover:border-[#C084FC]/55 transition-colors"
             >
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-              <span>View Public Universe</span>
+              <ExternalLink className="h-3.5 w-3.5 text-[#C084FC]" aria-hidden />
+              <span>View Public Website</span>
             </Link>
 
             <form action={signOutOwnerAction}>
@@ -165,10 +167,10 @@ export function AdminShell({
                 <Link
                   href="/"
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center justify-center gap-2 rounded-xl border border-[#C084FC]/20 bg-[#17102C]/70 px-3 py-2 text-xs font-medium text-[#B7AED4]"
+                  className="flex items-center justify-center gap-2 rounded-xl border border-[#C084FC]/30 bg-[#17102C]/85 px-3 py-2 text-xs font-medium text-[#F5F3FF]"
                 >
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-                  <span>Public Site</span>
+                  <ExternalLink className="h-3.5 w-3.5 text-[#C084FC]" aria-hidden />
+                  <span>View Public Website</span>
                 </Link>
                 <form action={signOutOwnerAction}>
                   <button
@@ -202,10 +204,11 @@ export function AdminShell({
             <div className="flex items-center gap-3">
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#C084FC]/20 bg-[#17102C]/70 px-3 py-1.5 text-xs font-medium text-[#B7AED4] hover:text-[#F5F3FF] transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#C084FC]/30 bg-[#17102C]/85 px-3 py-1.5 text-xs font-medium text-[#F5F3FF] hover:border-[#C084FC]/60 transition-colors"
               >
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-                <span className="hidden sm:inline">Public Site</span>
+                <ExternalLink className="h-3.5 w-3.5 text-[#C084FC]" aria-hidden />
+                <span className="hidden sm:inline">View Public Website</span>
+                <span className="sm:hidden">Public Site</span>
               </Link>
               <form action={signOutOwnerAction} className="lg:hidden">
                 <button

@@ -2,12 +2,13 @@ import { Suspense } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  Eye,
+  ExternalLink,
   Heart,
   Layers,
   NotebookPen,
   Sparkles,
   UserCog,
+  Users,
 } from "lucide-react";
 import { fetchAdminDashboardBundle } from "@/lib/repositories/adminRepository";
 import { getCategoryLabel } from "@/lib/universeFormatters";
@@ -28,6 +29,12 @@ async function AdminOverviewContent() {
       icon: Layers,
     },
     {
+      label: "Anime Characters",
+      value: counts.characters,
+      hint: `${counts.quotes} saved quotes`,
+      icon: Users,
+    },
+    {
       label: "Favorites & Featured",
       value: counts.favorites,
       hint: `${counts.featured} homepage spotlights`,
@@ -36,14 +43,8 @@ async function AdminOverviewContent() {
     {
       label: "Diary Notes",
       value: counts.diaryEntries,
-      hint: "Dated reflections",
+      hint: `${counts.realMedia} owner · ${counts.sampleMedia} sample media`,
       icon: NotebookPen,
-    },
-    {
-      label: "Real vs Sample",
-      value: `${counts.realMedia} / ${counts.sampleMedia}`,
-      hint: "Owner vs sample seed",
-      icon: Eye,
     },
   ];
 
@@ -74,13 +75,17 @@ async function AdminOverviewContent() {
           </div>
 
           <div className="flex flex-wrap gap-3 shrink-0">
+            <GlowButton href="/" variant="ghost" size="md" className="border border-[#C084FC]/30">
+              <ExternalLink className="h-4 w-4 text-[#C084FC]" aria-hidden />
+              <span>View Public Website</span>
+            </GlowButton>
             <GlowButton href="/admin/media" variant="primary" size="md">
               <Layers className="h-4 w-4" aria-hidden />
               <span>Manage Media</span>
             </GlowButton>
-            <GlowButton href="/admin/diary" variant="secondary" size="md">
-              <NotebookPen className="h-4 w-4" aria-hidden />
-              <span>Manage Diary</span>
+            <GlowButton href="/admin/characters" variant="secondary" size="md">
+              <Users className="h-4 w-4" aria-hidden />
+              <span>Manage Characters</span>
             </GlowButton>
           </div>
         </div>
@@ -104,7 +109,7 @@ async function AdminOverviewContent() {
         })}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
         <Link href="/admin/media" className="group block">
           <CosmicCard interactive className="h-full p-6 space-y-3">
             <Layers className="h-5 w-5 text-[#EC4899]" aria-hidden />
@@ -117,6 +122,22 @@ async function AdminOverviewContent() {
             </p>
             <span className="inline-flex items-center gap-1 text-xs font-medium text-[#C084FC]">
               Open Media Manager <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            </span>
+          </CosmicCard>
+        </Link>
+
+        <Link href="/admin/characters" className="group block">
+          <CosmicCard interactive className="h-full p-6 space-y-3">
+            <Users className="h-5 w-5 text-[#EC4899]" aria-hidden />
+            <h2 className="font-display text-lg font-semibold text-[#F5F3FF] group-hover:text-[#C084FC]">
+              Characters
+            </h2>
+            <p className="text-xs sm:text-sm text-[#B7AED4]">
+              Manage favourite anime characters, portrait framing, associated
+              anime, and quotes.
+            </p>
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-[#C084FC]">
+              Open Characters Manager <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </span>
           </CosmicCard>
         </Link>

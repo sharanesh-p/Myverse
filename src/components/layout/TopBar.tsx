@@ -15,9 +15,11 @@ import { cn } from "@/lib/cn";
 export function TopBar({
   onOpenMobileMenu,
   onOpenSearch,
+  adminSlot,
 }: {
   onOpenMobileMenu: () => void;
   onOpenSearch: () => void;
+  adminSlot?: React.ReactNode;
 }) {
   const {
     reducedMotion,
@@ -28,13 +30,13 @@ export function TopBar({
   } = useVisitorPreferences();
 
   return (
-    <header className="sticky top-0 z-20 h-16 border-b border-[#C084FC]/12 bg-[#090714]/75 backdrop-blur-xl px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
-      <div className="flex items-center gap-3 min-w-0">
+    <header className="sticky top-0 z-20 h-16 border-b border-[#C084FC]/12 bg-[#090714]/75 backdrop-blur-xl px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-3">
+      <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
         <button
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Open navigation menu"
-          className="flex lg:hidden h-9 w-9 items-center justify-center rounded-xl border border-[#C084FC]/20 bg-[#17102C]/80 text-[#F5F3FF] hover:border-[#C084FC]/45 cursor-pointer"
+          className="flex lg:hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#C084FC]/20 bg-[#17102C]/80 text-[#F5F3FF] hover:border-[#C084FC]/45 cursor-pointer"
         >
           <Menu className="h-4 w-4" />
         </button>
@@ -43,7 +45,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenSearch}
-          className="flex items-center gap-2.5 rounded-xl border border-[#C084FC]/18 bg-[#17102C]/70 px-3.5 py-2 text-xs sm:text-sm text-[#B7AED4] hover:text-[#F5F3FF] hover:border-[#C084FC]/38 transition-colors w-44 sm:w-72 md:w-80 cursor-pointer"
+          className="flex items-center gap-2 rounded-xl border border-[#C084FC]/18 bg-[#17102C]/70 px-3 sm:px-3.5 py-2 text-xs sm:text-sm text-[#B7AED4] hover:text-[#F5F3FF] hover:border-[#C084FC]/38 transition-colors flex-1 min-w-0 max-w-[160px] sm:flex-none sm:max-w-none sm:w-72 md:w-80 cursor-pointer"
           aria-label="Open global universe search (Ctrl+K)"
         >
           <Search className="h-4 w-4 text-[#C084FC] shrink-0" aria-hidden />
@@ -55,7 +57,8 @@ export function TopBar({
       </div>
 
       {/* Right utility controls */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        {adminSlot}
         <button
           type="button"
           onClick={toggleReducedMotion}

@@ -33,6 +33,8 @@ export interface AnimeCharacter {
   animeId: string;
   name: string;
   imageUrl?: string;
+  /** CSS object-position (e.g. "50% 18%") prioritizing character faces */
+  imagePosition?: string;
   sortOrder: number;
   quotes: CharacterQuote[];
 }
