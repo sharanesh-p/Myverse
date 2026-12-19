@@ -19,11 +19,11 @@ export function FeaturedItems({
         title="Featured Entertainment Items"
         description={
           isSample
-            ? "Standout sample entries spanning interactive RPGs, starlit anime, midnight cinema, and ambient soundtracks."
-            : "Standout featured works spanning games, anime, cinema, and soundtracks."
+            ? "Standout sample entries spanning interactive RPGs, starlit anime, web series, and ambient soundtracks."
+            : "Standout featured works spanning games, anime, manga, series, and soundtracks."
         }
-        href="/favorites"
-        linkLabel="View Favorites"
+        href="/statistics"
+        linkLabel="View Statistics"
         isSample={isSample}
       />
 

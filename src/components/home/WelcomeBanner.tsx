@@ -70,8 +70,8 @@ export function WelcomeBanner({
 
           <p className="text-sm sm:text-base text-[#B7AED4] leading-relaxed">
             Your World. Your Stories. Your Memories. Explore curated games,
-            anime, cinema, manga, books, dramas, and soundtracks in a calm,
-            dark cosmic archive.
+            anime, manga, web series, dramas, and soundtracks in a calm, dark
+            cosmic archive.
           </p>
 
           <p className="text-xs text-[#8278A8]">
@@ -101,9 +101,9 @@ export function WelcomeBanner({
             <span>Replay Arrival</span>
           </GlowButton>
 
-          <GlowButton href="/favorites" variant="primary" size="md">
+          <GlowButton href="/characters" variant="primary" size="md">
             <Sparkles className="h-4 w-4" aria-hidden />
-            <span>Hall of Fame</span>
+            <span>Character Universe</span>
           </GlowButton>
         </div>
       </div>

@@ -4,10 +4,8 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowUpRight,
-  Calendar,
   Heart,
   Link2,
-  MessageSquareQuote,
   Sparkles,
 } from "lucide-react";
 import { EntertainmentItem } from "@/types/universe";
@@ -254,33 +252,6 @@ export function ItemDetailView({
           animeTitle={item.title}
           characters={item.characters ?? []}
         />
-      )}
-
-      {/* NON-ANIME: Optional Personal Review Section (only displayed when a review exists) */}
-      {!isAnime && item.personalReview && (
-        <CosmicCard className="p-6 sm:p-8 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[#C084FC]">
-              <MessageSquareQuote
-                className="h-4 w-4 text-[#EC4899]"
-                aria-hidden
-              />
-              <h2 className="font-display text-lg font-semibold text-[#F5F3FF]">
-                Personal Review
-              </h2>
-            </div>
-            {item.reviewDate && (
-              <span className="inline-flex items-center gap-1.5 font-mono-tabular text-xs text-[#8278A8]">
-                <Calendar className="h-3.5 w-3.5 text-[#C084FC]" aria-hidden />
-                Logged {item.reviewDate}
-              </span>
-            )}
-          </div>
-
-          <p className="text-sm sm:text-base text-[#B7AED4] leading-relaxed">
-            {item.personalReview}
-          </p>
-        </CosmicCard>
       )}
 
       {/* Related Items in the same category */}

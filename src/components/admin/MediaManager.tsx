@@ -80,17 +80,12 @@ interface MediaFormState {
   genres: string;
   moodTags: string;
   description: string;
-  personalReview: string;
-  reviewDate: string;
-  startDate: string;
-  completionDate: string;
 }
 
 const DEFAULT_COVER_BY_CAT: Record<ActiveMediaCategory, string> = {
   gaming: "/images/artworks/poster-game.jpg",
   anime: "/images/artworks/poster-anime.jpg",
   manga: "/images/artworks/poster-manga.svg",
-  movies: "/images/artworks/poster-cinema.jpg",
   "web-series": "/images/artworks/poster-drama.svg",
   dramas: "/images/artworks/poster-drama.svg",
   music: "/images/artworks/poster-music.jpg",
@@ -102,7 +97,6 @@ const TITLE_LABEL_BY_CAT: Record<ActiveMediaCategory, string> = {
   gaming: "Game Name *",
   anime: "Anime Name *",
   manga: "Manga Name *",
-  movies: "Movie Name *",
   "web-series": "Web Series Name *",
   dramas: "Drama Name *",
   music: "Song Name *",
@@ -112,7 +106,6 @@ const COVER_LABEL_BY_CAT: Record<ActiveMediaCategory, string> = {
   gaming: "Game Cover Image *",
   anime: "Anime Cover Image *",
   manga: "Manga Cover Image *",
-  movies: "Movie Cover Image *",
   "web-series": "Web Series Cover Image *",
   dramas: "Drama Cover Image *",
   music: "Song Cover / Artwork *",
@@ -142,10 +135,6 @@ function createEmptyForm(
     genres: "",
     moodTags: "",
     description: "",
-    personalReview: "",
-    reviewDate: "",
-    startDate: "",
-    completionDate: "",
   };
 }
 
@@ -205,10 +194,6 @@ function itemToFormState(
     genres: item.genres.join(", "),
     moodTags: item.moodTags.join(", "),
     description: isAnime ? "" : (item.description ?? ""),
-    personalReview: isAnime ? "" : (item.personalReview ?? ""),
-    reviewDate: isAnime ? "" : (item.reviewDate ?? ""),
-    startDate: item.startDate ?? "",
-    completionDate: item.completionDate ?? "",
   };
 }
 
@@ -290,8 +275,6 @@ export function MediaManager({
         audioPath: nextCat === "music" ? prev.audioPath : "",
         audioPreviewUrl: nextCat === "music" ? prev.audioPreviewUrl : undefined,
         description: nextCat === "anime" ? "" : prev.description,
-        personalReview: nextCat === "anime" ? "" : prev.personalReview,
-        reviewDate: nextCat === "anime" ? "" : prev.reviewDate,
       };
     });
   };
@@ -324,8 +307,6 @@ export function MediaManager({
       wishlistPriority: formState.wishlistPriority || null,
       genres: formState.genres,
       moodTags: formState.moodTags,
-      startDate: formState.startDate || null,
-      completionDate: formState.completionDate || null,
     };
 
     if (activeCat === "anime") {
@@ -342,8 +323,6 @@ export function MediaManager({
       }));
     } else {
       payload.description = formState.description || null;
-      payload.personalReview = formState.personalReview || null;
-      payload.reviewDate = formState.reviewDate || null;
     }
 
     if (activeCat === "manga") {
@@ -401,8 +380,8 @@ export function MediaManager({
             Media Library
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-[#B7AED4]">
-            Manage entries across all 7 MyVerse categories, anime characters &amp;
-            quotes, manga connections, and private music audio.
+            Manage entries across all 6 active MyVerse categories, anime
+            characters &amp; quotes, manga connections, and private music audio.
           </p>
         </div>
 
@@ -473,6 +452,9 @@ export function MediaManager({
                 {CATEGORY_LABELS[cat]}
               </option>
             ))}
+            <option value="movies">
+              {ALL_CATEGORY_LABELS.movies}
+            </option>
             <option value="manga-books">
               {ALL_CATEGORY_LABELS["manga-books"]}
             </option>
@@ -755,7 +737,7 @@ export function MediaManager({
                   className="w-full rounded-xl border border-[#C084FC]/28 bg-[#090714] px-3.5 py-2.5 text-sm font-medium text-[#F5F3FF] focus:border-[#C084FC]/70 focus:outline-none disabled:opacity-65 disabled:cursor-not-allowed"
                 >
                   <option value="" disabled>
-                    Select a category (Gaming, Anime, Manga, Movies, Web Series, Dramas, Music)...
+                    Select a category (Gaming, Anime, Manga, Web Series, Dramas, Music)...
                   </option>
                   {ACTIVE_CATEGORIES.map((c) => (
                     <option key={c} value={c}>
@@ -944,9 +926,7 @@ export function MediaManager({
                     >
                       <span>
                         Optional Archive Details (Slug, Status, Rating, Genres
-                        {formState.category !== "anime"
-                          ? ", Description & Review"
-                          : ""}
+                        {formState.category !== "anime" ? ", Description" : ""}
                         )
                       </span>
                       <ChevronDown
@@ -1099,127 +1079,58 @@ export function MediaManager({
                         </div>
 
                         {formState.category !== "anime" && (
-                          <>
-                            <div className="space-y-1">
-                              <label
-                                htmlFor="media-desc"
-                                className="text-[11px] text-[#8278A8]"
-                              >
-                                Description (Optional)
-                              </label>
-                              <textarea
-                                id="media-desc"
-                                rows={2}
-                                value={formState.description}
-                                onChange={(e) =>
-                                  setFormState((p) =>
-                                    p
-                                      ? { ...p, description: e.target.value }
-                                      : p
-                                  )
-                                }
-                                className="w-full rounded-xl border border-[#C084FC]/20 bg-[#090714] px-3 py-2 text-xs text-[#F5F3FF]"
-                              />
-                            </div>
-
-                            <div className="space-y-1">
-                              <label
-                                htmlFor="media-review"
-                                className="text-[11px] text-[#8278A8]"
-                              >
-                                Personal Review (Optional)
-                              </label>
-                              <textarea
-                                id="media-review"
-                                rows={2}
-                                value={formState.personalReview}
-                                onChange={(e) =>
-                                  setFormState((p) =>
-                                    p
-                                      ? {
-                                          ...p,
-                                          personalReview: e.target.value,
-                                        }
-                                      : p
-                                  )
-                                }
-                                className="w-full rounded-xl border border-[#C084FC]/20 bg-[#090714] px-3 py-2 text-xs text-[#F5F3FF]"
-                              />
-                            </div>
-                          </>
+                          <div className="space-y-1">
+                            <label
+                              htmlFor="media-desc"
+                              className="text-[11px] text-[#8278A8]"
+                            >
+                              Description (Optional)
+                            </label>
+                            <textarea
+                              id="media-desc"
+                              rows={2}
+                              value={formState.description}
+                              onChange={(e) =>
+                                setFormState((p) =>
+                                  p
+                                    ? { ...p, description: e.target.value }
+                                    : p
+                                )
+                              }
+                              className="w-full rounded-xl border border-[#C084FC]/20 bg-[#090714] px-3 py-2 text-xs text-[#F5F3FF]"
+                            />
+                          </div>
                         )}
 
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                          <div className="space-y-1">
-                            <label
-                              htmlFor="media-start"
-                              className="text-[11px] text-[#8278A8]"
-                            >
-                              Start Date
-                            </label>
-                            <input
-                              id="media-start"
-                              type="date"
-                              value={formState.startDate}
-                              onChange={(e) =>
-                                setFormState((p) =>
-                                  p ? { ...p, startDate: e.target.value } : p
-                                )
-                              }
-                              className="w-full rounded-xl border border-[#C084FC]/20 bg-[#090714] px-3 py-2 text-xs text-[#F5F3FF]"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label
-                              htmlFor="media-complete"
-                              className="text-[11px] text-[#8278A8]"
-                            >
-                              Completion Date
-                            </label>
-                            <input
-                              id="media-complete"
-                              type="date"
-                              value={formState.completionDate}
-                              onChange={(e) =>
-                                setFormState((p) =>
-                                  p
-                                    ? { ...p, completionDate: e.target.value }
-                                    : p
-                                )
-                              }
-                              className="w-full rounded-xl border border-[#C084FC]/20 bg-[#090714] px-3 py-2 text-xs text-[#F5F3FF]"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label
-                              htmlFor="media-priority"
-                              className="text-[11px] text-[#8278A8]"
-                            >
-                              Wishlist Priority
-                            </label>
-                            <select
-                              id="media-priority"
-                              value={formState.wishlistPriority}
-                              onChange={(e) =>
-                                setFormState((p) =>
-                                  p
-                                    ? {
-                                        ...p,
-                                        wishlistPriority: e.target.value as
-                                          | ""
-                                          | WishlistPriority,
-                                      }
-                                    : p
-                                )
-                              }
-                              className="w-full rounded-xl border border-[#C084FC]/20 bg-[#090714] px-3 py-2 text-xs text-[#F5F3FF]"
-                            >
-                              <option value="">None</option>
-                              <option value="Next Up">Next Up</option>
-                              <option value="High">High</option>
-                              <option value="Medium">Medium</option>
-                            </select>
-                          </div>
+                        <div className="space-y-1">
+                          <label
+                            htmlFor="media-priority"
+                            className="text-[11px] text-[#8278A8]"
+                          >
+                            Wishlist Priority
+                          </label>
+                          <select
+                            id="media-priority"
+                            value={formState.wishlistPriority}
+                            onChange={(e) =>
+                              setFormState((p) =>
+                                p
+                                  ? {
+                                      ...p,
+                                      wishlistPriority: e.target.value as
+                                        | ""
+                                        | WishlistPriority,
+                                    }
+                                  : p
+                              )
+                            }
+                            className="w-full rounded-xl border border-[#C084FC]/20 bg-[#090714] px-3 py-2 text-xs text-[#F5F3FF]"
+                          >
+                            <option value="">None</option>
+                            <option value="Next Up">Next Up</option>
+                            <option value="High">High</option>
+                            <option value="Medium">Medium</option>
+                          </select>
                         </div>
                       </div>
                     )}

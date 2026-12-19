@@ -44,7 +44,7 @@ export function StatisticsDashboard({
     {
       label: isSample ? "Total Sample Entries" : "Total Entries",
       value: stats.totalEntries,
-      hint: "Across 7 media categories",
+      hint: "Across 6 media categories",
       icon: Layers,
       accent: "text-[#C084FC]",
     },

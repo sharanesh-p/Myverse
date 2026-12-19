@@ -14,13 +14,13 @@ export const ACTIVE_CATEGORIES: ActiveMediaCategory[] = [
   "gaming",
   "anime",
   "manga",
-  "movies",
   "web-series",
   "dramas",
   "music",
 ];
 
 export const LEGACY_CATEGORIES: LegacyMediaCategory[] = [
+  "movies",
   "manga-books",
   "dramas-series",
 ];
@@ -29,7 +29,6 @@ export const CATEGORY_LABELS: Record<ActiveMediaCategory, string> = {
   gaming: "Gaming",
   anime: "Anime",
   manga: "Manga",
-  movies: "Movies",
   "web-series": "Web Series",
   dramas: "Dramas",
   music: "Music",
@@ -37,6 +36,7 @@ export const CATEGORY_LABELS: Record<ActiveMediaCategory, string> = {
 
 export const ALL_CATEGORY_LABELS: Record<MediaCategory, string> = {
   ...CATEGORY_LABELS,
+  movies: "Preserved Legacy (Movies)",
   "manga-books": "Archived Books & Light Novels",
   "dramas-series": "Archived Legacy Series",
 };
@@ -60,6 +60,7 @@ export function getCategoryLabel(category: MediaCategory): string {
 export function getCategoryHref(category: MediaCategory): string {
   if (category === "manga-books") return "/manga";
   if (category === "dramas-series") return "/dramas";
+  if (category === "movies") return "/";
   return `/${category}`;
 }
 
@@ -84,8 +85,6 @@ export function getCreatorLabel(item: EntertainmentItem): string {
       return item.metadata.studio ?? "";
     case "manga":
       return item.metadata.author ?? "";
-    case "movies":
-      return item.metadata.director ?? "";
     case "web-series":
     case "dramas":
       return item.metadata.origin ?? "";
@@ -206,9 +205,9 @@ export function deriveFavoriteCollections(
   items: EntertainmentItem[],
   isSampleData: boolean
 ): FavoriteCollectionPreview[] {
-  const favorites = items
-    .filter((item) => item.isFavorite)
-    .sort((a, b) => b.personalRating - a.personalRating);
+  const favoriteAnime = items.filter(
+    (item) => item.category === "anime" && item.isFavorite
+  );
 
   const atmospheric = items.filter((item) =>
     item.moodTags.some((t) =>
@@ -224,18 +223,18 @@ export function deriveFavoriteCollections(
 
   const collections: FavoriteCollectionPreview[] = [];
 
-  if (favorites.length > 0) {
+  if (favoriteAnime.length > 0) {
     collections.push({
-      id: "col-hall-of-fame",
-      title: "Starlight Hall of Fame",
+      id: "col-anime-favorites",
+      title: "Starlight Anime Favorites",
       subtitle: isSampleData
-        ? "Sample resonant worlds that shaped my taste"
-        : "Top favorite works across every medium",
-      categoryLabel: "Cross-Media Favorites",
-      href: "/favorites",
-      itemCount: favorites.length,
+        ? "Sample starred anime constellations & memorable characters"
+        : "Top favourite anime worlds in your collection",
+      categoryLabel: "Anime Favorites",
+      href: "/anime?favorites=1",
+      itemCount: favoriteAnime.length,
       accentGradient: "from-[#8B5CF6]/30 via-[#522B91]/20 to-[#EC4899]/20",
-      highlightTitles: favorites.slice(0, 3).map((i) => i.title),
+      highlightTitles: favoriteAnime.slice(0, 3).map((i) => i.title),
       isSampleData,
     });
   }
@@ -243,12 +242,12 @@ export function deriveFavoriteCollections(
   if (atmospheric.length > 0) {
     collections.push({
       id: "col-late-night",
-      title: "2 AM Cosmic Atmospheres",
+      title: "2 AM Cosmic Soundscapes",
       subtitle: isSampleData
-        ? "Sample moody sci-fi, rain-lit cinema & analog synths"
-        : "Moody late-night cinema, series & soundtracks",
-      categoryLabel: "Mood Curations",
-      href: "/movies",
+        ? "Sample dreamy atmospheres, synth tracks & nocturnal stories"
+        : "Moody late-night series, dramas & soundtracks",
+      categoryLabel: "Music & Atmosphere",
+      href: "/music",
       itemCount: atmospheric.length,
       accentGradient: "from-[#EC4899]/25 via-[#25213B]/40 to-[#8B5CF6]/20",
       highlightTitles: atmospheric.slice(0, 3).map((i) => i.title),
@@ -261,7 +260,7 @@ export function deriveFavoriteCollections(
       id: "col-deep-lore",
       title: "Worldbuilding & Ink",
       subtitle: isSampleData
-        ? "Sample intricate lore across RPGs and illustrated stories"
+        ? "Sample intricate lore across RPGs and illustrated manga"
         : "Deep speculative worlds across games, anime & manga",
       categoryLabel: "Storytelling",
       href: "/manga",

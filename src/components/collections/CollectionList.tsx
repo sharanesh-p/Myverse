@@ -1,7 +1,7 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Calendar, Heart, MessageSquareQuote } from "lucide-react";
+import { ArrowRight, Calendar, Heart } from "lucide-react";
 import { EntertainmentItem } from "@/types/universe";
 import { getCategoryLabel } from "@/lib/universeFormatters";
 import { CosmicCard } from "@/components/ui/CosmicCard";
@@ -87,16 +87,6 @@ export function CollectionList({ items }: { items: EntertainmentItem[] }) {
                 {!isAnime && item.description && (
                   <p className="text-xs sm:text-sm text-[#B7AED4] line-clamp-2 leading-relaxed">
                     {item.description}
-                  </p>
-                )}
-
-                {!isAnime && item.personalReview && (
-                  <p className="flex items-start gap-2 rounded-xl bg-[#090714]/55 border border-[#C084FC]/12 px-3 py-2 text-xs text-[#F5F3FF]/80 line-clamp-1">
-                    <MessageSquareQuote
-                      className="h-3.5 w-3.5 text-[#EC4899] shrink-0 mt-0.5"
-                      aria-hidden
-                    />
-                    <span className="truncate">{item.personalReview}</span>
                   </p>
                 )}
 

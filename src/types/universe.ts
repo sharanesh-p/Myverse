@@ -2,12 +2,11 @@ export type ActiveMediaCategory =
   | "gaming"
   | "anime"
   | "manga"
-  | "movies"
   | "web-series"
   | "dramas"
   | "music";
 
-export type LegacyMediaCategory = "manga-books" | "dramas-series";
+export type LegacyMediaCategory = "movies" | "manga-books" | "dramas-series";
 
 export type MediaCategory = ActiveMediaCategory | LegacyMediaCategory;
 
@@ -43,6 +42,11 @@ export interface RelatedAnimeSummary {
   slug: string;
   title: string;
   coverImage: string;
+}
+
+export interface CharacterUniverseEntry {
+  character: AnimeCharacter;
+  anime: RelatedAnimeSummary;
 }
 
 export interface BaseCategoryMetadata {

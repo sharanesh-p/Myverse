@@ -14,7 +14,7 @@ function ActiveRowCard({ item }: { item: EntertainmentItem }) {
   const subline =
     item.category === "anime"
       ? `${item.characters?.length ?? 0} favourite characters`
-      : item.personalReview ?? item.description ?? categoryLabel;
+      : item.description ?? categoryLabel;
 
   return (
     <Link href={`/item/${item.slug}`} className="group block">

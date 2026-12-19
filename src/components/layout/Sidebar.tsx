@@ -11,15 +11,13 @@ import {
   ChevronRight,
   Clapperboard,
   Clock,
-  Film,
   Gamepad2,
-  Heart,
   Home,
-  MessageSquareQuote,
   Music2,
   NotebookPen,
   Sparkles,
   Tv,
+  Users,
 } from "lucide-react";
 import { NAV_ITEMS, NavItem } from "@/config/navigation";
 import { useVisitorPreferences } from "@/context/VisitorContext";
@@ -30,15 +28,13 @@ const ICON_MAP: Record<NavItem["iconName"], React.ComponentType<{ className?: st
   gamepad: Gamepad2,
   sparkles: Sparkles,
   book: BookOpen,
-  film: Film,
   tv: Tv,
   clapperboard: Clapperboard,
   music: Music2,
-  heart: Heart,
-  message: MessageSquareQuote,
+  users: Users,
+  bookmark: Bookmark,
   notebook: NotebookPen,
   clock: Clock,
-  bookmark: Bookmark,
   chart: BarChart3,
 };
 

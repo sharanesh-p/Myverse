@@ -196,7 +196,24 @@ export const SAMPLE_ENTERTAINMENT_ITEMS: EntertainmentItem[] = [
     isFeatured: false,
     isPublished: true,
     moodTags: ["Cerebral", "Intense"],
-    characters: [],
+    characters: [
+      {
+        id: "sample-char-3",
+        animeId: "sample-anime-2",
+        name: "Noel Chronos",
+        imageUrl: "/images/artworks/poster-anime.jpg",
+        sortOrder: 0,
+        quotes: [
+          {
+            id: "sample-quote-4",
+            characterId: "sample-char-3",
+            quoteText:
+              "Time never repeats a note—only our regrets echo twice.",
+            sortOrder: 0,
+          },
+        ],
+      },
+    ],
     metadata: {
       kind: "anime",
       studio: "Kagura Works",
@@ -643,39 +660,38 @@ export const SAMPLE_DIARY_ENTRIES: DiaryEntry[] = [
 
 export const SAMPLE_FAVORITE_COLLECTIONS: FavoriteCollectionPreview[] = [
   {
-    id: "col-hall-of-fame",
-    title: "Starlight Hall of Fame",
-    subtitle: "Sample 9.0+ resonant worlds that shaped my taste",
-    categoryLabel: "Cross-Media Favorites",
-    href: "/favorites",
-    itemCount: 7,
+    id: "col-anime-favorites",
+    title: "Starlight Anime Favorites",
+    subtitle: "Sample starred anime constellations & memorable characters",
+    categoryLabel: "Anime Favorites",
+    href: "/anime?favorites=1",
+    itemCount: 2,
     accentGradient: "from-[#8B5CF6]/30 via-[#522B91]/20 to-[#EC4899]/20",
     highlightTitles: [
       "Starlight Express to Andromeda",
-      "Astral Chronicles: Echoes of Vesper",
-      "Neon Eclipse 2099",
+      "Clockwork Paradox: Requiem",
     ],
     isSampleData: true,
   },
   {
     id: "col-late-night",
-    title: "2 AM Cosmic Atmospheres",
-    subtitle: "Sample moody sci-fi, rain-lit cinema & analog synths",
-    categoryLabel: "Mood Curations",
-    href: "/movies",
-    itemCount: 4,
+    title: "2 AM Cosmic Soundscapes",
+    subtitle: "Sample moody synth tracks, lo-fi records & atmospheric nights",
+    categoryLabel: "Music & Atmosphere",
+    href: "/music",
+    itemCount: 3,
     accentGradient: "from-[#EC4899]/25 via-[#25213B]/40 to-[#8B5CF6]/20",
     highlightTitles: [
-      "Neon Eclipse 2099",
       "Cassette for Two Moons",
       "Signal Between Seasons",
+      "Midnight Station: Platform 9",
     ],
     isSampleData: true,
   },
   {
     id: "col-deep-lore",
     title: "Worldbuilding & Ink",
-    subtitle: "Sample intricate lore across RPGs and illustrated stories",
+    subtitle: "Sample intricate lore across RPGs and illustrated manga",
     categoryLabel: "Storytelling",
     href: "/manga",
     itemCount: 2,
@@ -691,6 +707,7 @@ export const SAMPLE_FAVORITE_COLLECTIONS: FavoriteCollectionPreview[] = [
 const publishedSampleItems = SAMPLE_ENTERTAINMENT_ITEMS.filter(
   (item) =>
     item.isPublished &&
+    item.category !== "movies" &&
     item.category !== "manga-books" &&
     item.category !== "dramas-series"
 );

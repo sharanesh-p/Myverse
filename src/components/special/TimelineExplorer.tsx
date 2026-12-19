@@ -230,12 +230,11 @@ export function TimelineExplorer({
                                 {item.title}
                               </h3>
 
-                              {item.category !== "anime" &&
-                                (item.personalReview ?? item.description) && (
-                                  <p className="text-xs sm:text-sm text-[#B7AED4] line-clamp-2">
-                                    {item.personalReview ?? item.description}
-                                  </p>
-                                )}
+                              {item.category !== "anime" && item.description && (
+                                <p className="text-xs sm:text-sm text-[#B7AED4] line-clamp-2">
+                                  {item.description}
+                                </p>
+                              )}
                             </div>
 
                             <ArrowRight

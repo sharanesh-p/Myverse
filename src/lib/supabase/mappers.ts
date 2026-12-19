@@ -112,7 +112,6 @@ function toDateOnly(iso: string | null | undefined): string | undefined {
 
 function mapCategoryMetadata(
   category: MediaCategory,
-  releaseYear: number | undefined,
   raw: Record<string, unknown> | null
 ): CategoryMetadata {
   const m = raw ?? {};
@@ -152,13 +151,6 @@ function mapCategoryMetadata(
         ),
       };
     }
-    case "movies":
-      return {
-        kind: "movies",
-        director: asOptionalString(m.director),
-        runtimeMinutes: asOptionalNumber(m.runtimeMinutes ?? m.runtime_minutes),
-        releaseYear: asOptionalNumber(m.releaseYear ?? m.release_year) ?? releaseYear,
-      };
     case "web-series":
     case "dramas":
       return {
@@ -184,6 +176,7 @@ function mapCategoryMetadata(
         favoriteTrack: asOptionalString(m.favoriteTrack ?? m.favorite_track),
       };
     }
+    case "movies":
     case "manga-books":
     case "dramas-series":
       return {
@@ -266,7 +259,7 @@ export function mapDbMediaItemToDomain(
     isPublished: row.is_published ?? true,
     wishlistPriority: row.wishlist_priority ?? undefined,
     moodTags: Array.isArray(row.tags) ? row.tags : [],
-    metadata: mapCategoryMetadata(row.category, releaseYear, meta),
+    metadata: mapCategoryMetadata(row.category, meta),
     relatedAnimeId:
       row.category === "manga" ? (row.related_anime_id ?? undefined) : undefined,
     relatedAnime:
@@ -299,11 +292,11 @@ export function mapDbDiaryEntryToDomain(
   };
 }
 
-function normalizeInterestCategory(cat: string): MediaCategory {
+function normalizeInterestCategory(cat: string): MediaCategory | null {
   if (cat === "manga-books") return "manga";
   if (cat === "dramas-series") return "dramas";
   if (isActiveCategory(cat)) return cat;
-  return "gaming";
+  return null;
 }
 
 export function mapDbOwnerProfileToDomain(
@@ -312,10 +305,12 @@ export function mapDbOwnerProfileToDomain(
   const extras = row.social_links ?? {};
   const rawInterests = extras.interests;
   const interests: OwnerInterest[] = Array.isArray(rawInterests)
-    ? (rawInterests as OwnerInterest[]).map((interest) => ({
-        ...interest,
-        category: normalizeInterestCategory(String(interest.category)),
-      }))
+    ? (rawInterests as OwnerInterest[])
+        .map((interest) => {
+          const cat = normalizeInterestCategory(String(interest.category));
+          return cat ? { ...interest, category: cat } : null;
+        })
+        .filter((item): item is OwnerInterest => item !== null)
     : OWNER_CONFIG.interests;
 
   return {

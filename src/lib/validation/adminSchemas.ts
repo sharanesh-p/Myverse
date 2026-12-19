@@ -142,8 +142,6 @@ export interface MediaItemMutationPayload {
   genres: string[];
   tags: string[];
   description: string | null;
-  personal_review: string | null;
-  review_date: string | null;
   completed_at: string | null;
   related_anime_id: string | null;
   audio_path: string | null;
@@ -216,7 +214,7 @@ export function validateMediaItemInput(
   const category = raw.category as ActiveMediaCategory;
   if (!VALID_CATEGORIES.includes(category)) {
     throw new ValidationError(
-      "Please select one of the seven supported MyVerse categories."
+      "Please select one of the six active MyVerse categories."
     );
   }
 
@@ -277,8 +275,6 @@ export function validateMediaItemInput(
 
   const isAnime = category === "anime";
   const description = isAnime ? null : optString(raw.description, 2500);
-  const personalReview = isAnime ? null : optString(raw.personalReview, 5000);
-  const reviewDate = isAnime ? null : optDate(raw.reviewDate, "Review date");
   const completionDate = optDate(raw.completionDate, "Completion date");
   const startDate = optDate(raw.startDate, "Start date");
   const genres = parseStringList(raw.genres, 10);
@@ -339,8 +335,6 @@ export function validateMediaItemInput(
       genres,
       tags,
       description,
-      personal_review: personalReview,
-      review_date: reviewDate,
       completed_at: completionDate ? `${completionDate}T12:00:00Z` : null,
       related_anime_id: relatedAnimeId,
       audio_path: audioPath,

@@ -14,7 +14,7 @@ export const OWNER_CONFIG: OwnerProfile = {
     "Curator of Worlds, Stories & Late-Night Soundtracks",
   bio:
     process.env.NEXT_PUBLIC_OWNER_BIO ||
-    "Configurable owner introduction placeholder. Replace with your real story, creative outlook, and what draws you to unforgettable games, anime, manga, cinema, series, dramas, and music.",
+    "Configurable owner introduction placeholder. Replace with your real story, creative outlook, and what draws you to unforgettable games, anime, manga, web series, dramas, and music.",
   avatarUrl:
     process.env.NEXT_PUBLIC_OWNER_AVATAR_URL || "/images/owner-placeholder.jpg",
   locationLabel:
@@ -41,12 +41,6 @@ export const OWNER_CONFIG: OwnerProfile = {
       label: "Manga Worlds",
       category: "manga",
       note: "Expressive ink panels & deep storytelling",
-    },
-    {
-      id: "int-movies",
-      label: "Sci-Fi & Midnight Cinema",
-      category: "movies",
-      note: "Visual storytelling that lingers long after credits",
     },
     {
       id: "int-web-series",

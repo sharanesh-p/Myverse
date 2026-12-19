@@ -8,7 +8,7 @@ import { VisitorPreferencesProvider } from "@/context/VisitorContext";
 export const metadata: Metadata = {
   title: "MYVERSE — Personal Entertainment Universe",
   description:
-    "Your World. Your Stories. Your Memories. A cosmic anime-inspired personal archive of games, anime, manga, movies, dramas, books, and music.",
+    "Your World. Your Stories. Your Memories. A cosmic anime-inspired personal archive of games, anime, manga, web series, dramas, and music.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

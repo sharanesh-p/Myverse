@@ -25,8 +25,8 @@ export function FavoriteCollections({
             ? "Themed sample constellations grouping resonant stories across mediums."
             : "Themed constellations grouping resonant stories across mediums."
         }
-        href="/favorites"
-        linkLabel="Explore Favorites"
+        href="/characters"
+        linkLabel="Character Universe"
         isSample={isSample}
       />
 

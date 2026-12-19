@@ -19,9 +19,11 @@ import {
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createPublicSupabaseClient } from "@/lib/supabase/server";
 import {
+  DbAnimeCharacterRow,
   DbDiaryEntryRow,
   DbMediaItemRow,
   DbOwnerProfileRow,
+  mapDbAnimeCharactersToDomain,
   mapDbDiaryEntryToDomain,
   mapDbOwnerProfileToDomain,
 } from "@/lib/supabase/mappers";
@@ -29,11 +31,13 @@ import { hydrateMediaItems } from "@/lib/repositories/mediaHydration";
 import {
   ActiveMediaCategory,
   CategoryStatSummary,
+  CharacterUniverseEntry,
   DiaryEntry,
   EntertainmentItem,
   FavoriteCollectionPreview,
   MediaCategory,
   OwnerProfile,
+  RelatedAnimeSummary,
   StatusStatSummary,
   UniverseStats,
 } from "@/types/universe";
@@ -54,8 +58,8 @@ function getSampleItems(): EntertainmentItem[] {
 }
 
 /**
- * Fetches all published entertainment items across the 7 active categories.
- * Archived legacy categories and unpublished drafts are strictly excluded.
+ * Fetches all published entertainment items across the 6 active categories.
+ * Legacy/archived categories (movies, manga-books, dramas-series) and drafts are excluded.
  */
 export const fetchAllItems = cache(
   async (): Promise<RepositoryResult<EntertainmentItem[]>> => {
@@ -258,6 +262,162 @@ export async function fetchRelatedItems(
     .slice(0, limit);
 }
 
+export interface CharacterUniverseBundle {
+  source: DataSourceMode;
+  hasSampleRows: boolean;
+  error?: string;
+  entries: CharacterUniverseEntry[];
+  animeOptions: RelatedAnimeSummary[];
+  totalQuotes: number;
+}
+
+/**
+ * Global Character Universe: aggregates every favourite anime character
+ * from `anime_characters` (plus `character_quotes`) across all published anime
+ * entries regardless of watch status.
+ */
+export const fetchCharacterUniverse = cache(
+  async (): Promise<CharacterUniverseBundle> => {
+    if (!isSupabaseConfigured()) {
+      const animeItems = getSampleItems().filter(
+        (item) => item.category === "anime"
+      );
+      const entries: CharacterUniverseEntry[] = [];
+      const animeMap = new Map<string, RelatedAnimeSummary>();
+
+      for (const anime of animeItems) {
+        const summary: RelatedAnimeSummary = {
+          id: anime.id,
+          slug: anime.slug,
+          title: anime.title,
+          coverImage: anime.coverImage,
+        };
+        for (const character of anime.characters ?? []) {
+          animeMap.set(anime.id, summary);
+          entries.push({ character, anime: summary });
+        }
+      }
+
+      const totalQuotes = entries.reduce(
+        (sum, entry) => sum + entry.character.quotes.length,
+        0
+      );
+
+      return {
+        source: "sample",
+        hasSampleRows: true,
+        entries,
+        animeOptions: Array.from(animeMap.values()).sort((a, b) =>
+          a.title.localeCompare(b.title)
+        ),
+        totalQuotes,
+      };
+    }
+
+    await connection();
+
+    try {
+      const supabase = createPublicSupabaseClient();
+      const { data, error } = await supabase
+        .from("anime_characters")
+        .select(
+          "id, anime_id, name, image_url, sort_order, created_at, updated_at, character_quotes(id, character_id, quote_text, sort_order), media_items!inner(id, slug, title, cover_url, is_published, category, is_sample_data)"
+        )
+        .eq("media_items.category", "anime")
+        .eq("media_items.is_published", true)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true });
+
+      if (error) {
+        console.error(
+          "[MyVerse] Supabase fetchCharacterUniverse error:",
+          error.message
+        );
+        return {
+          source: "error",
+          hasSampleRows: false,
+          error: "Unable to load Character Universe from MyVerse database.",
+          entries: [],
+          animeOptions: [],
+          totalQuotes: 0,
+        };
+      }
+
+      type JoinedMediaItem = {
+        id: string;
+        slug: string;
+        title: string;
+        cover_url: string;
+        is_published: boolean;
+        category: string;
+        is_sample_data: boolean;
+      };
+
+      type JoinedCharRow = DbAnimeCharacterRow & {
+        media_items: JoinedMediaItem | JoinedMediaItem[];
+      };
+
+      const rows = (data ?? []) as unknown as JoinedCharRow[];
+      const mappedCharacters = mapDbAnimeCharactersToDomain(rows);
+      const animeByCharId = new Map<string, RelatedAnimeSummary>();
+      const animeOptionsMap = new Map<string, RelatedAnimeSummary>();
+      let hasSampleRows = false;
+
+      for (const row of rows) {
+        const animeRow = Array.isArray(row.media_items)
+          ? row.media_items[0]
+          : row.media_items;
+        if (!animeRow) continue;
+
+        if (animeRow.is_sample_data) {
+          hasSampleRows = true;
+        }
+        const summary: RelatedAnimeSummary = {
+          id: animeRow.id,
+          slug: animeRow.slug,
+          title: animeRow.title,
+          coverImage: animeRow.cover_url,
+        };
+        animeByCharId.set(row.id, summary);
+        animeOptionsMap.set(summary.id, summary);
+      }
+
+      const entries: CharacterUniverseEntry[] = mappedCharacters
+        .map((character) => {
+          const anime = animeByCharId.get(character.id);
+          return anime ? { character, anime } : null;
+        })
+        .filter((e): e is CharacterUniverseEntry => e !== null);
+
+      const totalQuotes = entries.reduce(
+        (sum, entry) => sum + entry.character.quotes.length,
+        0
+      );
+
+      return {
+        source: "supabase",
+        hasSampleRows,
+        entries,
+        animeOptions: Array.from(animeOptionsMap.values()).sort((a, b) =>
+          a.title.localeCompare(b.title)
+        ),
+        totalQuotes,
+      };
+    } catch (err) {
+      unstable_rethrow(err);
+      console.error("[MyVerse] Unexpected fetchCharacterUniverse failure:", err);
+      return {
+        source: "error",
+        hasSampleRows: false,
+        error: "Unable to load Character Universe from MyVerse database.",
+        entries: [],
+        animeOptions: [],
+        totalQuotes: 0,
+      };
+    }
+  }
+);
+
 export const fetchAllDiaryEntries = cache(
   async (): Promise<RepositoryResult<DiaryEntry[]>> => {
     if (!isSupabaseConfigured()) {
@@ -419,8 +579,7 @@ export async function fetchHomeBundle(): Promise<HomeDataBundle> {
     (item) =>
       (item.category === "anime" ||
         item.category === "web-series" ||
-        item.category === "dramas" ||
-        item.category === "movies") &&
+        item.category === "dramas") &&
       item.status === "watching"
   );
   const featured = items.filter((item) => item.isFeatured);
@@ -446,35 +605,6 @@ export async function fetchHomeBundle(): Promise<HomeDataBundle> {
     recentlyAdded,
     collections,
     diaryEntries: diary.slice(0, 3),
-  };
-}
-
-export async function fetchFavoriteItems(): Promise<
-  RepositoryResult<EntertainmentItem[]>
-> {
-  const res = await fetchAllItems();
-  return {
-    ...res,
-    data: [...res.data]
-      .filter((item) => item.isFavorite)
-      .sort((a, b) => b.personalRating - a.personalRating),
-  };
-}
-
-export async function fetchReviewedItems(): Promise<
-  RepositoryResult<EntertainmentItem[]>
-> {
-  const res = await fetchAllItems();
-  return {
-    ...res,
-    data: [...res.data]
-      .filter(
-        (item) =>
-          item.category !== "anime" && Boolean(item.personalReview?.trim())
-      )
-      .sort((a, b) =>
-        (b.reviewDate ?? b.dateAdded).localeCompare(a.reviewDate ?? a.dateAdded)
-      ),
   };
 }
 

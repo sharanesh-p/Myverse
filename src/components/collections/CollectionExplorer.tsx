@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   BookOpen,
   Clapperboard,
-  Film,
   Gamepad2,
+  Heart,
   Music2,
+  RotateCcw,
   Sparkles,
   Tv,
 } from "lucide-react";
@@ -28,6 +30,7 @@ import {
 import { CollectionGrid } from "./CollectionGrid";
 import { CollectionList } from "./CollectionList";
 import { EmptyFilterState } from "./EmptyFilterState";
+import { cn } from "@/lib/cn";
 
 interface CollectionExplorerProps {
   category: ActiveMediaCategory;
@@ -47,7 +50,6 @@ const CATEGORY_ICONS: Record<
   gaming: Gamepad2,
   anime: Sparkles,
   manga: BookOpen,
-  movies: Film,
   "web-series": Tv,
   dramas: Clapperboard,
   music: Music2,
@@ -63,6 +65,10 @@ export function CollectionExplorer({
   hasSampleRows,
   error,
 }: CollectionExplorerProps) {
+  const searchParams = useSearchParams();
+  const [favoritesOnly, setFavoritesOnly] = useState(
+    () => searchParams.get("favorites") === "1"
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [genreFilter, setGenreFilter] = useState("all");
@@ -70,6 +76,11 @@ export function CollectionExplorer({
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
 
   const Icon = CATEGORY_ICONS[category];
+
+  const favoriteCount = useMemo(
+    () => items.filter((item) => item.isFavorite).length,
+    [items]
+  );
 
   const statusOptions = useMemo(() => {
     const unique = Array.from(
@@ -104,6 +115,7 @@ export function CollectionExplorer({
     const q = searchQuery.trim().toLowerCase();
 
     const filtered = items.filter((item) => {
+      if (favoritesOnly && !item.isFavorite) return false;
       if (statusFilter !== "all" && item.status !== statusFilter) return false;
       if (genreFilter !== "all" && !item.genres.includes(genreFilter))
         return false;
@@ -144,14 +156,16 @@ export function CollectionExplorer({
           return b.dateAdded.localeCompare(a.dateAdded);
       }
     });
-  }, [items, searchQuery, statusFilter, genreFilter, sortBy]);
+  }, [items, favoritesOnly, searchQuery, statusFilter, genreFilter, sortBy]);
 
   const hasActiveFilters =
+    favoritesOnly ||
     searchQuery.trim().length > 0 ||
     statusFilter !== "all" ||
     genreFilter !== "all";
 
   const clearFilters = () => {
+    setFavoritesOnly(false);
     setSearchQuery("");
     setStatusFilter("all");
     setGenreFilter("all");
@@ -184,7 +198,7 @@ export function CollectionExplorer({
 
   return (
     <div className="space-y-6 pb-10">
-      {/* Distinctive Category Header */}
+      {/* Distinctive Category Header with Top-Right Favorites Toggle */}
       <CosmicCard elevated className="p-6 sm:p-8 relative overflow-hidden">
         <div
           className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-[#8B5CF6]/20 blur-3xl"
@@ -195,7 +209,7 @@ export function CollectionExplorer({
           aria-hidden
         />
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
           <div className="max-w-3xl space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#8B5CF6]/35 to-[#EC4899]/25 border border-[#C084FC]/30 text-[#F5F3FF]">
@@ -224,19 +238,66 @@ export function CollectionExplorer({
             </p>
           </div>
 
-          {/* Total count & status summary */}
-          <div className="flex flex-col sm:items-end gap-2.5 shrink-0">
-            <div className="rounded-xl bg-[#090714]/70 border border-[#C084FC]/20 px-4 py-2.5 flex items-baseline gap-2">
-              <span className="font-display font-mono-tabular text-2xl font-bold text-[#F5F3FF]">
-                {items.length}
+          {/* Top-right Controls: Favorites Toggle + Count & Status Summary */}
+          <div className="flex flex-col sm:items-end gap-3 shrink-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                aria-pressed={favoritesOnly}
+                onClick={() => setFavoritesOnly((prev) => !prev)}
+                className={cn(
+                  "inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all cursor-pointer",
+                  favoritesOnly
+                    ? "border-[#EC4899]/70 bg-gradient-to-r from-[#EC4899]/85 to-[#8B5CF6]/85 text-[#F5F3FF] shadow-[0_0_24px_-4px_rgba(236,72,153,0.65)]"
+                    : "border-[#EC4899]/35 bg-[#090714]/75 text-[#F9A8D4] hover:border-[#EC4899]/65 hover:bg-[#EC4899]/16"
+                )}
+              >
+                <Heart
+                  className={cn(
+                    "h-4 w-4",
+                    favoritesOnly ? "fill-current text-[#F5F3FF]" : "text-[#EC4899]"
+                  )}
+                  aria-hidden
+                />
+                <span>Favorites</span>
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-0.5 font-mono-tabular text-[11px]",
+                    favoritesOnly
+                      ? "bg-[#090714]/40 text-[#F5F3FF]"
+                      : "bg-[#EC4899]/16 text-[#F9A8D4]"
+                  )}
+                >
+                  {favoriteCount}
+                </span>
+              </button>
+
+              {favoritesOnly && (
+                <button
+                  type="button"
+                  onClick={() => setFavoritesOnly(false)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#C084FC]/30 bg-[#17102C]/85 px-3.5 py-2.5 text-xs font-medium text-[#F5F3FF] hover:border-[#C084FC]/60 transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5 text-[#C084FC]" aria-hidden />
+                  <span>Show All ({items.length})</span>
+                </button>
+              )}
+            </div>
+
+            <div className="rounded-xl bg-[#090714]/70 border border-[#C084FC]/20 px-4 py-2 flex items-baseline gap-2">
+              <span className="font-display font-mono-tabular text-xl font-bold text-[#F5F3FF]">
+                {favoritesOnly ? favoriteCount : items.length}
               </span>
               <span className="text-xs text-[#8278A8]">
-                {source === "sample" || hasSampleRows ? "sample " : ""}
-                {items.length === 1 ? "entry" : "entries"}
+                {favoritesOnly
+                  ? `favourite ${favoriteCount === 1 ? "entry" : "entries"}`
+                  : `${source === "sample" || hasSampleRows ? "sample " : ""}${
+                      items.length === 1 ? "entry" : "entries"
+                    }`}
               </span>
             </div>
 
-            {statusSummary.length > 0 && (
+            {statusSummary.length > 0 && !favoritesOnly && (
               <div className="flex flex-wrap gap-1.5 sm:justify-end">
                 {statusSummary.map(([label, count]) => (
                   <span
@@ -254,6 +315,29 @@ export function CollectionExplorer({
           </div>
         </div>
       </CosmicCard>
+
+      {/* Active Favorites Banner for effortless return to full collection */}
+      {favoritesOnly && items.length > 0 && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EC4899]/30 bg-[#EC4899]/10 px-4 py-3 text-xs sm:text-sm text-[#F5F3FF]"
+        >
+          <span className="inline-flex items-center gap-2">
+            <Heart className="h-4 w-4 fill-current text-[#EC4899]" aria-hidden />
+            <span>
+              Showing <strong>Favorites only</strong> inside {title} ({favoriteCount}{" "}
+              of {items.length})
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setFavoritesOnly(false)}
+            className="text-xs font-semibold text-[#C084FC] hover:text-[#F5F3FF] underline underline-offset-4 cursor-pointer"
+          >
+            Return to full {title}
+          </button>
+        </div>
+      )}
 
       {/* Results or DB State */}
       {source === "error" ? (
@@ -282,7 +366,34 @@ export function CollectionExplorer({
           />
 
           {filteredItems.length === 0 ? (
-            <EmptyFilterState onReset={clearFilters} />
+            favoritesOnly &&
+            searchQuery.trim() === "" &&
+            statusFilter === "all" &&
+            genreFilter === "all" ? (
+              <CosmicCard className="p-10 text-center space-y-4">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EC4899]/16 border border-[#EC4899]/35 text-[#EC4899]">
+                  <Heart className="h-5 w-5" aria-hidden />
+                </span>
+                <div className="space-y-1.5">
+                  <h2 className="font-display text-lg font-semibold text-[#F5F3FF]">
+                    No favorites marked in {title} yet
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#8278A8] max-w-md mx-auto">
+                    Entries starred as Favorites in the owner library appear here.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFavoritesOnly(false)}
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#C084FC]/30 bg-[#522B91]/45 px-4 py-2 text-xs sm:text-sm font-medium text-[#F5F3FF] hover:bg-[#522B91]/70 transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+                  <span>View Full {title}</span>
+                </button>
+              </CosmicCard>
+            ) : (
+              <EmptyFilterState onReset={clearFilters} />
+            )
           ) : viewMode === "grid" ? (
             <CollectionGrid items={filteredItems} />
           ) : (
