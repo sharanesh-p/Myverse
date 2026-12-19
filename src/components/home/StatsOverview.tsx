@@ -11,7 +11,7 @@ export function StatsOverview({ stats }: { stats: UniverseStats }) {
     {
       label: isSample ? "Sample Entries" : "Total Entries",
       value: stats.totalEntries.toString(),
-      hint: "Across 6 categories",
+      hint: "Across 7 categories",
       icon: Layers,
       accent: "text-[#C084FC]",
     },

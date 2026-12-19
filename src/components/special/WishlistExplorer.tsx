@@ -3,11 +3,14 @@
 import React, { useMemo, useState } from "react";
 import { Bookmark, RotateCcw } from "lucide-react";
 import {
+  ActiveMediaCategory,
   EntertainmentItem,
-  MediaCategory,
   WishlistPriority,
 } from "@/types/universe";
-import { CATEGORY_LABELS } from "@/lib/universeFormatters";
+import {
+  ACTIVE_CATEGORIES,
+  getCategoryLabel,
+} from "@/lib/universeFormatters";
 import type { DataSourceMode } from "@/lib/repositories/universeRepository";
 import { CosmicCard } from "@/components/ui/CosmicCard";
 import { DataStateNotice } from "@/components/ui/DataStateNotice";
@@ -28,7 +31,9 @@ export function WishlistExplorer({
   hasSampleRows: boolean;
   error?: string;
 }) {
-  const [categoryFilter, setCategoryFilter] = useState<"all" | MediaCategory>("all");
+  const [categoryFilter, setCategoryFilter] = useState<
+    "all" | ActiveMediaCategory
+  >("all");
   const [priorityFilter, setPriorityFilter] = useState<"all" | WishlistPriority>("all");
 
   const filtered = useMemo(() => {
@@ -108,15 +113,15 @@ export function WishlistExplorer({
                 name="wishlist-category-filter"
                 value={categoryFilter}
                 onChange={(e) =>
-                  setCategoryFilter(e.target.value as "all" | MediaCategory)
+                  setCategoryFilter(e.target.value as "all" | ActiveMediaCategory)
                 }
                 aria-label="Filter wishlist by category"
                 className="rounded-xl border border-[#C084FC]/20 bg-[#090714]/80 px-3 py-2 text-xs sm:text-sm text-[#F5F3FF] focus:border-[#C084FC]/60 focus:outline-none cursor-pointer"
               >
                 <option value="all">Category: All</option>
-                {(Object.keys(CATEGORY_LABELS) as MediaCategory[]).map((cat) => (
+                {ACTIVE_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
-                    {CATEGORY_LABELS[cat]}
+                    {getCategoryLabel(cat)}
                   </option>
                 ))}
               </select>
@@ -166,7 +171,7 @@ export function WishlistExplorer({
                   <MediaPosterCard item={item} />
                   {item.wishlistPriority && (
                     <div className="px-1 flex items-center justify-between text-[11px] text-[#8278A8]">
-                      <span>{CATEGORY_LABELS[item.category]}</span>
+                      <span>{getCategoryLabel(item.category)}</span>
                       <span className="text-[#C084FC] font-medium">
                         Priority: {item.wishlistPriority}
                       </span>

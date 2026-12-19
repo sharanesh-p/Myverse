@@ -4,8 +4,11 @@ import React, { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Calendar, Clock } from "lucide-react";
-import { EntertainmentItem, MediaCategory } from "@/types/universe";
-import { CATEGORY_LABELS } from "@/lib/universeFormatters";
+import { ActiveMediaCategory, EntertainmentItem } from "@/types/universe";
+import {
+  ACTIVE_CATEGORIES,
+  getCategoryLabel,
+} from "@/lib/universeFormatters";
 import type { DataSourceMode } from "@/lib/repositories/universeRepository";
 import { CosmicCard } from "@/components/ui/CosmicCard";
 import { DataStateNotice } from "@/components/ui/DataStateNotice";
@@ -57,7 +60,9 @@ export function TimelineExplorer({
   hasSampleRows: boolean;
   error?: string;
 }) {
-  const [categoryFilter, setCategoryFilter] = useState<"all" | MediaCategory>("all");
+  const [categoryFilter, setCategoryFilter] = useState<
+    "all" | ActiveMediaCategory
+  >("all");
 
   const visibleItems = useMemo(() => {
     if (categoryFilter === "all") return items;
@@ -145,7 +150,7 @@ export function TimelineExplorer({
               All Mediums
             </button>
 
-            {(Object.keys(CATEGORY_LABELS) as MediaCategory[]).map((cat) => (
+            {ACTIVE_CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 type="button"
@@ -157,7 +162,7 @@ export function TimelineExplorer({
                     : "border-[#C084FC]/18 bg-[#17102C]/70 text-[#B7AED4] hover:text-[#F5F3FF]"
                 )}
               >
-                {CATEGORY_LABELS[cat]}
+                {getCategoryLabel(cat)}
               </button>
             ))}
           </div>
@@ -206,21 +211,31 @@ export function TimelineExplorer({
                                     {eventLabel} · {date}
                                   </span>
                                   <StatusBadge
-                                    label={CATEGORY_LABELS[item.category]}
+                                    label={getCategoryLabel(item.category)}
                                     tone="neutral"
                                   />
-                                  <MediaStatusBadge status={item.status} />
+                                  {item.status && (
+                                    <MediaStatusBadge status={item.status} />
+                                  )}
                                 </div>
-                                <RatingDisplay rating={item.personalRating} compact />
+                                {item.personalRating > 0 && (
+                                  <RatingDisplay
+                                    rating={item.personalRating}
+                                    compact
+                                  />
+                                )}
                               </div>
 
                               <h3 className="font-display text-base sm:text-lg font-semibold text-[#F5F3FF] group-hover:text-[#C084FC] transition-colors">
                                 {item.title}
                               </h3>
 
-                              <p className="text-xs sm:text-sm text-[#B7AED4] line-clamp-2">
-                                {item.personalReview ?? item.description}
-                              </p>
+                              {item.category !== "anime" &&
+                                (item.personalReview ?? item.description) && (
+                                  <p className="text-xs sm:text-sm text-[#B7AED4] line-clamp-2">
+                                    {item.personalReview ?? item.description}
+                                  </p>
+                                )}
                             </div>
 
                             <ArrowRight

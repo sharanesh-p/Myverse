@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Calendar, NotebookPen, RotateCcw } from "lucide-react";
 import { DiaryEntry, EntertainmentItem } from "@/types/universe";
-import { CATEGORY_LABELS } from "@/lib/universeFormatters";
+import { getCategoryLabel } from "@/lib/universeFormatters";
 import type { DataSourceMode } from "@/lib/repositories/universeRepository";
 import { CosmicCard } from "@/components/ui/CosmicCard";
 import { DataStateNotice } from "@/components/ui/DataStateNotice";
@@ -162,7 +162,7 @@ export function DiaryExplorer({
                         <StatusBadge label={entry.mood} tone="nebula" />
                         {entry.relatedCategory && (
                           <StatusBadge
-                            label={CATEGORY_LABELS[entry.relatedCategory]}
+                            label={getCategoryLabel(entry.relatedCategory)}
                             tone="neutral"
                           />
                         )}

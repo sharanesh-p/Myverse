@@ -1,18 +1,12 @@
 import {
-  MediaCategory,
+  ActiveMediaCategory,
   MediaStatus,
   OwnerInterest,
   WishlistPriority,
 } from "@/types/universe";
+import { ACTIVE_CATEGORIES } from "@/lib/universeFormatters";
 
-const VALID_CATEGORIES: MediaCategory[] = [
-  "gaming",
-  "anime",
-  "manga-books",
-  "movies",
-  "dramas-series",
-  "music",
-];
+const VALID_CATEGORIES: ActiveMediaCategory[] = [...ACTIVE_CATEGORIES];
 
 const VALID_STATUSES: MediaStatus[] = [
   "playing",
@@ -76,12 +70,23 @@ function sanitizeImageUrl(value: unknown, label: string): string {
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== "https:") {
-      throw new ValidationError(`${label} must use https:// or a local /images/ path.`);
+      throw new ValidationError(
+        `${label} must use https:// or a local /images/ path.`
+      );
     }
     return url;
   } catch {
     throw new ValidationError(`${label} must be a valid URL or /images/ path.`);
   }
+}
+
+function sanitizeOptionalAudioPath(value: unknown): string | null {
+  const path = optString(value, 500);
+  if (!path) return null;
+  if (path.startsWith("/") || /^https?:\/\//i.test(path) || path.includes("..")) {
+    throw new ValidationError("Audio storage path must be a relative music-audio object path.");
+  }
+  return path;
 }
 
 function parseStringList(value: unknown, maxItems = 12): string[] {
@@ -109,14 +114,26 @@ export function slugifyTitle(title: string): string {
     .slice(0, 96);
 }
 
+export interface CharacterQuoteInput {
+  id?: string;
+  quoteText: string;
+}
+
+export interface AnimeCharacterInput {
+  id?: string;
+  name: string;
+  imageUrl: string | null;
+  quotes: CharacterQuoteInput[];
+}
+
 export interface MediaItemMutationPayload {
   slug: string;
-  category: MediaCategory;
+  category: ActiveMediaCategory;
   title: string;
   subtitle: string | null;
   cover_url: string;
-  release_year: number;
-  status: MediaStatus;
+  release_year: number | null;
+  status: MediaStatus | null;
   rating: number | null;
   is_favorite: boolean;
   is_featured: boolean;
@@ -124,41 +141,116 @@ export interface MediaItemMutationPayload {
   wishlist_priority: WishlistPriority | null;
   genres: string[];
   tags: string[];
-  description: string;
+  description: string | null;
   personal_review: string | null;
   review_date: string | null;
   completed_at: string | null;
+  related_anime_id: string | null;
+  audio_path: string | null;
   metadata: Record<string, unknown>;
 }
 
+export interface ValidatedMediaSubmission {
+  item: MediaItemMutationPayload;
+  characters: AnimeCharacterInput[];
+}
+
+function validateAnimeCharactersInput(rawChars: unknown): AnimeCharacterInput[] {
+  if (rawChars === undefined || rawChars === null) return [];
+  if (!Array.isArray(rawChars)) {
+    throw new ValidationError("Favourite characters list is invalid.");
+  }
+  if (rawChars.length > 40) {
+    throw new ValidationError("You can attach at most 40 favourite characters per anime.");
+  }
+
+  return rawChars.map((entry, idx) => {
+    if (!entry || typeof entry !== "object") {
+      throw new ValidationError(`Character #${idx + 1} is malformed.`);
+    }
+    const obj = entry as Record<string, unknown>;
+    const name = reqString(obj.name, `Character #${idx + 1} name`, 120);
+
+    let charId: string | undefined;
+    if (typeof obj.id === "string" && obj.id.trim()) {
+      charId = validateUuid(obj.id, `Character #${idx + 1} ID`);
+    }
+
+    let imageUrl: string | null = null;
+    if (typeof obj.imageUrl === "string" && obj.imageUrl.trim()) {
+      imageUrl = sanitizeImageUrl(obj.imageUrl, `${name} portrait`);
+    }
+
+    const rawQuotes = Array.isArray(obj.quotes) ? obj.quotes : [];
+    if (rawQuotes.length > 25) {
+      throw new ValidationError(`Character "${name}" may have at most 25 quotes.`);
+    }
+
+    const quotes: CharacterQuoteInput[] = [];
+    for (const qEntry of rawQuotes) {
+      if (!qEntry || typeof qEntry !== "object") continue;
+      const qObj = qEntry as Record<string, unknown>;
+      const quoteText = optString(qObj.quoteText, 1200);
+      if (!quoteText) continue;
+
+      let quoteId: string | undefined;
+      if (typeof qObj.id === "string" && qObj.id.trim()) {
+        quoteId = validateUuid(qObj.id, "Character quote ID");
+      }
+      quotes.push({ id: quoteId, quoteText });
+    }
+
+    return {
+      id: charId,
+      name,
+      imageUrl,
+      quotes,
+    };
+  });
+}
+
 export function validateMediaItemInput(
-  raw: Record<string, unknown>
-): MediaItemMutationPayload {
+  raw: Record<string, unknown>,
+  editingItemId?: string
+): ValidatedMediaSubmission {
+  const category = raw.category as ActiveMediaCategory;
+  if (!VALID_CATEGORIES.includes(category)) {
+    throw new ValidationError(
+      "Please select one of the seven supported MyVerse categories."
+    );
+  }
+
   const title = reqString(raw.title, "Title", 160);
   const rawSlug = optString(raw.slug, 120) ?? slugifyTitle(title);
-  if (!SLUG_REGEX.test(rawSlug)) {
+  if (!rawSlug || !SLUG_REGEX.test(rawSlug)) {
     throw new ValidationError(
       "Slug may contain only lowercase letters, numbers, and hyphens."
     );
   }
 
-  const category = raw.category as MediaCategory;
-  if (!VALID_CATEGORIES.includes(category)) {
-    throw new ValidationError("Invalid media category.");
+  const coverUrl = sanitizeImageUrl(raw.coverImage, "Cover image");
+  const subtitle = optString(raw.subtitle, 200);
+
+  let status: MediaStatus | null = null;
+  if (raw.status !== undefined && raw.status !== null && String(raw.status).trim() !== "") {
+    const parsedStatus = String(raw.status).trim() as MediaStatus;
+    if (!VALID_STATUSES.includes(parsedStatus)) {
+      throw new ValidationError("Invalid media status.");
+    }
+    status = parsedStatus;
   }
 
-  const status = raw.status as MediaStatus;
-  if (!VALID_STATUSES.includes(status)) {
-    throw new ValidationError("Invalid media status.");
-  }
-
-  const releaseYear = Number(raw.releaseYear);
+  let releaseYear: number | null = null;
   if (
-    !Number.isInteger(releaseYear) ||
-    releaseYear < 1900 ||
-    releaseYear > 2100
+    raw.releaseYear !== undefined &&
+    raw.releaseYear !== null &&
+    String(raw.releaseYear).trim() !== ""
   ) {
-    throw new ValidationError("Release year must be between 1900 and 2100.");
+    const parsedYear = Number(raw.releaseYear);
+    if (!Number.isInteger(parsedYear) || parsedYear < 1900 || parsedYear > 2100) {
+      throw new ValidationError("Release year must be between 1900 and 2100.");
+    }
+    releaseYear = parsedYear;
   }
 
   let rating: number | null = null;
@@ -171,9 +263,7 @@ export function validateMediaItemInput(
     if (!Number.isFinite(parsedRating) || parsedRating < 0 || parsedRating > 10) {
       throw new ValidationError("Personal rating must be between 0 and 10.");
     }
-    rating = parsedRating === 0 && status === "planned"
-      ? null
-      : Number(parsedRating.toFixed(1));
+    rating = parsedRating === 0 ? null : Number(parsedRating.toFixed(1));
   }
 
   let wishlistPriority: WishlistPriority | null = null;
@@ -185,20 +275,14 @@ export function validateMediaItemInput(
     wishlistPriority = p;
   }
 
-  const description = reqString(raw.description, "Description", 2500);
-  const coverUrl = sanitizeImageUrl(raw.coverImage, "Cover image");
-  const subtitle = optString(raw.subtitle, 200);
-  const personalReview = optString(raw.personalReview, 5000);
-  const reviewDate = optDate(raw.reviewDate, "Review date");
+  const isAnime = category === "anime";
+  const description = isAnime ? null : optString(raw.description, 2500);
+  const personalReview = isAnime ? null : optString(raw.personalReview, 5000);
+  const reviewDate = isAnime ? null : optDate(raw.reviewDate, "Review date");
   const completionDate = optDate(raw.completionDate, "Completion date");
   const startDate = optDate(raw.startDate, "Start date");
   const genres = parseStringList(raw.genres, 10);
   const tags = parseStringList(raw.moodTags, 10);
-
-  const metaIn =
-    raw.metadata && typeof raw.metadata === "object"
-      ? (raw.metadata as Record<string, unknown>)
-      : {};
 
   const coverAccent = optString(raw.coverAccent, 24) ?? "#8B5CF6";
   const metadata: Record<string, unknown> = {
@@ -206,93 +290,63 @@ export function validateMediaItemInput(
     ...(startDate ? { startDate } : {}),
   };
 
-  switch (category) {
-    case "gaming":
-      metadata.platform = reqString(metaIn.platform, "Platform", 120);
-      metadata.developer = reqString(metaIn.developer, "Developer", 120);
-      if (metaIn.hoursPlayed !== undefined && String(metaIn.hoursPlayed) !== "") {
-        const hrs = Number(metaIn.hoursPlayed);
-        if (!Number.isFinite(hrs) || hrs < 0) {
-          throw new ValidationError("Hours played must be zero or positive.");
-        }
-        metadata.hoursPlayed = hrs;
+  let relatedAnimeId: string | null = null;
+  let audioPath: string | null = null;
+  let characters: AnimeCharacterInput[] = [];
+
+  if (category === "anime") {
+    characters = validateAnimeCharactersInput(raw.characters);
+  } else if (Array.isArray(raw.characters) && raw.characters.length > 0) {
+    throw new ValidationError(
+      "Favourite characters are only supported for Anime entries."
+    );
+  }
+
+  if (category === "manga") {
+    const rawAnimeId = optString(raw.relatedAnimeId, 64);
+    if (rawAnimeId) {
+      relatedAnimeId = validateUuid(rawAnimeId, "Related anime");
+      if (editingItemId && relatedAnimeId === editingItemId) {
+        throw new ValidationError("An entry cannot link to itself.");
       }
-      if (optString(metaIn.completionType, 120)) {
-        metadata.completionType = optString(metaIn.completionType, 120);
-      }
-      break;
-    case "anime":
-      metadata.studio = reqString(metaIn.studio, "Studio", 120);
-      metadata.episodesWatched = Math.max(0, Number(metaIn.episodesWatched) || 0);
-      metadata.totalEpisodes = Math.max(1, Number(metaIn.totalEpisodes) || 12);
-      if (metaIn.seasons !== undefined && String(metaIn.seasons) !== "") {
-        metadata.seasons = Math.max(1, Number(metaIn.seasons) || 1);
-      }
-      if (optString(metaIn.season, 80)) {
-        metadata.season = optString(metaIn.season, 80);
-      }
-      break;
-    case "manga-books": {
-      const fmt = String(metaIn.format ?? "Manga");
-      metadata.format =
-        fmt === "Light Novel" || fmt === "Book" ? fmt : "Manga";
-      metadata.author = reqString(metaIn.author, "Author", 120);
-      if (optString(metaIn.chaptersOrPages, 80)) {
-        metadata.chaptersOrPages = optString(metaIn.chaptersOrPages, 80);
-      }
-      break;
     }
-    case "movies":
-      metadata.director = reqString(metaIn.director, "Director", 120);
-      metadata.runtimeMinutes = Math.max(
-        1,
-        Number(metaIn.runtimeMinutes) || 120
-      );
-      metadata.releaseYear = releaseYear;
-      break;
-    case "dramas-series":
-      metadata.origin = reqString(metaIn.origin, "Origin", 80);
-      metadata.seasonsWatched = Math.max(0, Number(metaIn.seasonsWatched) || 1);
-      metadata.totalSeasons = Math.max(1, Number(metaIn.totalSeasons) || 1);
-      if (metaIn.episodesWatched !== undefined && String(metaIn.episodesWatched) !== "") {
-        metadata.episodesWatched = Math.max(0, Number(metaIn.episodesWatched) || 0);
-      }
-      if (metaIn.totalEpisodes !== undefined && String(metaIn.totalEpisodes) !== "") {
-        metadata.totalEpisodes = Math.max(1, Number(metaIn.totalEpisodes) || 1);
-      }
-      break;
-    case "music": {
-      metadata.artist = reqString(metaIn.artist, "Artist", 120);
-      const rt = String(metaIn.releaseType ?? "Album");
-      metadata.releaseType =
-        rt === "OST" || rt === "Single" || rt === "EP" ? rt : "Album";
-      if (optString(metaIn.favoriteTrack, 160)) {
-        metadata.favoriteTrack = optString(metaIn.favoriteTrack, 160);
-      }
-      break;
-    }
+  } else if (optString(raw.relatedAnimeId, 64)) {
+    throw new ValidationError(
+      "Related anime links are only supported for Manga entries."
+    );
+  }
+
+  if (category === "music") {
+    audioPath = sanitizeOptionalAudioPath(raw.audioPath);
+  } else if (optString(raw.audioPath, 500)) {
+    throw new ValidationError("Audio files are only supported for Music entries.");
   }
 
   return {
-    slug: rawSlug,
-    category,
-    title,
-    subtitle,
-    cover_url: coverUrl,
-    release_year: releaseYear,
-    status,
-    rating,
-    is_favorite: Boolean(raw.isFavorite),
-    is_featured: Boolean(raw.isFeatured),
-    is_published: raw.isPublished === undefined ? true : Boolean(raw.isPublished),
-    wishlist_priority: wishlistPriority,
-    genres,
-    tags,
-    description,
-    personal_review: personalReview,
-    review_date: reviewDate,
-    completed_at: completionDate ? `${completionDate}T12:00:00Z` : null,
-    metadata,
+    item: {
+      slug: rawSlug,
+      category,
+      title,
+      subtitle,
+      cover_url: coverUrl,
+      release_year: releaseYear,
+      status,
+      rating,
+      is_favorite: Boolean(raw.isFavorite),
+      is_featured: Boolean(raw.isFeatured),
+      is_published: raw.isPublished === undefined ? true : Boolean(raw.isPublished),
+      wishlist_priority: wishlistPriority,
+      genres,
+      tags,
+      description,
+      personal_review: personalReview,
+      review_date: reviewDate,
+      completed_at: completionDate ? `${completionDate}T12:00:00Z` : null,
+      related_anime_id: relatedAnimeId,
+      audio_path: audioPath,
+      metadata,
+    },
+    characters,
   };
 }
 
@@ -374,12 +428,21 @@ export function validateOwnerProfileInput(
 
   const interests = Array.isArray(raw.interests)
     ? (raw.interests as OwnerInterest[])
+        .map((item) => {
+          const cat =
+            String(item?.category) === "manga-books"
+              ? ("manga" as ActiveMediaCategory)
+              : String(item?.category) === "dramas-series"
+                ? ("dramas" as ActiveMediaCategory)
+                : item?.category;
+          return { ...item, category: cat };
+        })
         .filter(
           (item) =>
             item &&
             typeof item.label === "string" &&
             item.label.trim().length > 0 &&
-            VALID_CATEGORIES.includes(item.category)
+            VALID_CATEGORIES.includes(item.category as ActiveMediaCategory)
         )
         .map((item, idx) => ({
           id: typeof item.id === "string" && item.id ? item.id : `int-${idx}`,
@@ -402,14 +465,14 @@ export function validateOwnerProfileInput(
       handle,
       locationLabel,
       favoriteQuote,
-      interests: interests.length > 0 ? interests : fallbackInterests,
+      interests,
     },
   };
 }
 
-export function validateUuid(id: unknown, label = "ID"): string {
-  if (typeof id !== "string" || !UUID_REGEX.test(id.trim())) {
+export function validateUuid(value: unknown, label = "ID"): string {
+  if (typeof value !== "string" || !UUID_REGEX.test(value.trim())) {
     throw new ValidationError(`Invalid ${label}.`);
   }
-  return id.trim();
+  return value.trim();
 }

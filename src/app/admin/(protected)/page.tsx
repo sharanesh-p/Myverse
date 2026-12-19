@@ -10,7 +10,7 @@ import {
   UserCog,
 } from "lucide-react";
 import { fetchAdminDashboardBundle } from "@/lib/repositories/adminRepository";
-import { CATEGORY_LABELS } from "@/lib/universeFormatters";
+import { getCategoryLabel } from "@/lib/universeFormatters";
 import { CosmicCard } from "@/components/ui/CosmicCard";
 import { CosmicPageSkeleton } from "@/components/ui/CosmicPageSkeleton";
 import { GlowButton } from "@/components/ui/GlowButton";
@@ -187,7 +187,7 @@ async function AdminOverviewContent() {
                 />
               </div>
               <span className="text-xs text-[#8278A8] shrink-0">
-                {CATEGORY_LABELS[item.category]}
+                {getCategoryLabel(item.category)}
               </span>
             </div>
           ))}

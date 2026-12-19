@@ -8,11 +8,13 @@ import {
   SAMPLE_FAVORITE_COLLECTIONS,
 } from "@/data/sample/sampleUniverse";
 import {
+  ACTIVE_CATEGORIES,
   computeCategoryBreakdown,
   computeStatusBreakdown,
   computeUniverseStats,
   deriveFavoriteCollections,
   filterItemsByQuery,
+  isActiveCategory,
 } from "@/lib/universeFormatters";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createPublicSupabaseClient } from "@/lib/supabase/server";
@@ -21,10 +23,11 @@ import {
   DbMediaItemRow,
   DbOwnerProfileRow,
   mapDbDiaryEntryToDomain,
-  mapDbMediaItemToDomain,
   mapDbOwnerProfileToDomain,
 } from "@/lib/supabase/mappers";
+import { hydrateMediaItems } from "@/lib/repositories/mediaHydration";
 import {
+  ActiveMediaCategory,
   CategoryStatSummary,
   DiaryEntry,
   EntertainmentItem,
@@ -45,14 +48,14 @@ export interface RepositoryResult<T> {
 }
 
 function getSampleItems(): EntertainmentItem[] {
-  return SAMPLE_ENTERTAINMENT_ITEMS.filter((item) => item.isPublished);
+  return SAMPLE_ENTERTAINMENT_ITEMS.filter(
+    (item) => item.isPublished && isActiveCategory(item.category)
+  );
 }
 
 /**
- * Fetches all published entertainment items from Supabase when configured,
- * or explicitly falls back to Sample Preview Mode when env vars are unset.
- * When Supabase IS configured and fails, returns `source: "error"` honestly
- * without substituting fake sample data.
+ * Fetches all published entertainment items across the 7 active categories.
+ * Archived legacy categories and unpublished drafts are strictly excluded.
  */
 export const fetchAllItems = cache(
   async (): Promise<RepositoryResult<EntertainmentItem[]>> => {
@@ -72,6 +75,7 @@ export const fetchAllItems = cache(
         .from("media_items")
         .select("*")
         .eq("is_published", true)
+        .in("category", ACTIVE_CATEGORIES)
         .order("created_at", { ascending: false });
 
       if (error) {
@@ -84,8 +88,10 @@ export const fetchAllItems = cache(
         };
       }
 
-      const items = ((data ?? []) as DbMediaItemRow[]).map(
-        mapDbMediaItemToDomain
+      const items = await hydrateMediaItems(
+        supabase,
+        (data ?? []) as DbMediaItemRow[],
+        { includePrivate: false }
       );
 
       return {
@@ -108,10 +114,12 @@ export const fetchAllItems = cache(
 
 export const fetchItemsByCategory = cache(
   async (
-    category: MediaCategory
+    category: ActiveMediaCategory
   ): Promise<RepositoryResult<EntertainmentItem[]>> => {
     if (!isSupabaseConfigured()) {
-      const items = getSampleItems().filter((item) => item.category === category);
+      const items = getSampleItems().filter(
+        (item) => item.category === category
+      );
       return {
         data: items,
         source: "sample",
@@ -143,8 +151,10 @@ export const fetchItemsByCategory = cache(
         };
       }
 
-      const items = ((data ?? []) as DbMediaItemRow[]).map(
-        mapDbMediaItemToDomain
+      const items = await hydrateMediaItems(
+        supabase,
+        (data ?? []) as DbMediaItemRow[],
+        { includePrivate: false }
       );
 
       return {
@@ -188,6 +198,7 @@ export const fetchItemBySlug = cache(
         .select("*")
         .eq("slug", slug)
         .eq("is_published", true)
+        .in("category", ACTIVE_CATEGORIES)
         .maybeSingle();
 
       if (error) {
@@ -211,11 +222,16 @@ export const fetchItemBySlug = cache(
         };
       }
 
-      const mapped = mapDbMediaItemToDomain(data as DbMediaItemRow);
+      const [mapped] = await hydrateMediaItems(
+        supabase,
+        [data as DbMediaItemRow],
+        { includePrivate: false }
+      );
+
       return {
-        data: mapped,
+        data: mapped ?? null,
         source: "supabase",
-        hasSampleRows: mapped.isSampleData,
+        hasSampleRows: Boolean(mapped?.isSampleData),
       };
     } catch (err) {
       unstable_rethrow(err);
@@ -234,6 +250,7 @@ export async function fetchRelatedItems(
   item: EntertainmentItem,
   limit = 3
 ): Promise<EntertainmentItem[]> {
+  if (!isActiveCategory(item.category)) return [];
   const result = await fetchItemsByCategory(item.category);
   if (result.source === "error") return [];
   return result.data
@@ -336,7 +353,6 @@ export const fetchOwnerProfile = cache(
       }
 
       if (!data) {
-        // Fallback gracefully to owner.ts / NEXT_PUBLIC_OWNER_* if not seeded yet
         return {
           data: OWNER_CONFIG,
           source: "supabase",
@@ -402,7 +418,8 @@ export async function fetchHomeBundle(): Promise<HomeDataBundle> {
   const watching = items.filter(
     (item) =>
       (item.category === "anime" ||
-        item.category === "dramas-series" ||
+        item.category === "web-series" ||
+        item.category === "dramas" ||
         item.category === "movies") &&
       item.status === "watching"
   );
@@ -451,7 +468,10 @@ export async function fetchReviewedItems(): Promise<
   return {
     ...res,
     data: [...res.data]
-      .filter((item) => Boolean(item.personalReview?.trim()))
+      .filter(
+        (item) =>
+          item.category !== "anime" && Boolean(item.personalReview?.trim())
+      )
       .sort((a, b) =>
         (b.reviewDate ?? b.dateAdded).localeCompare(a.reviewDate ?? a.dateAdded)
       ),
@@ -558,6 +578,7 @@ export async function fetchStaticItemSlugs(): Promise<{ slug: string }[]> {
       .from("media_items")
       .select("slug")
       .eq("is_published", true)
+      .in("category", ACTIVE_CATEGORIES)
       .limit(100);
 
     if (error || !data) {

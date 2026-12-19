@@ -115,8 +115,6 @@ export const SAMPLE_ENTERTAINMENT_ITEMS: EntertainmentItem[] = [
     subtitle: "Sample Original Anime Series",
     category: "anime",
     status: "watching",
-    description:
-      "Two runaway archivists board a midnight rail line that drifts across auroral lakes between forgotten constellations.",
     personalRating: 9.6,
     releaseYear: 2026,
     genres: ["Atmospheric", "Fantasy", "Slice of Life"],
@@ -124,13 +122,51 @@ export const SAMPLE_ENTERTAINMENT_ITEMS: EntertainmentItem[] = [
     coverAccent: "#EC4899",
     dateAdded: "2026-11-24",
     startDate: "2026-11-25",
-    reviewDate: "2026-12-01",
-    personalReview:
-      "Episode 7's silent train crossing sequence is pure visual poetry. The color grading alone makes it unforgettable, and the acoustic score lets silence breathe.",
     isFavorite: true,
     isFeatured: true,
     isPublished: true,
     moodTags: ["Dreamy", "Poetic", "Cozy"],
+    characters: [
+      {
+        id: "sample-char-1",
+        animeId: "sample-anime-1",
+        name: "Sora Kisaragi",
+        imageUrl: "/images/artworks/poster-anime.jpg",
+        sortOrder: 0,
+        quotes: [
+          {
+            id: "sample-quote-1",
+            characterId: "sample-char-1",
+            quoteText:
+              "Every train window holds a constellation we forgot to name.",
+            sortOrder: 0,
+          },
+          {
+            id: "sample-quote-2",
+            characterId: "sample-char-1",
+            quoteText:
+              "Even at the edge of Andromeda, silence sounds like home.",
+            sortOrder: 1,
+          },
+        ],
+      },
+      {
+        id: "sample-char-2",
+        animeId: "sample-anime-1",
+        name: "Ren Tachibana",
+        imageUrl: "/images/artworks/poster-anime.jpg",
+        sortOrder: 1,
+        quotes: [
+          {
+            id: "sample-quote-3",
+            characterId: "sample-char-2",
+            quoteText:
+              "Keep the lantern lit until the last station disappears behind us.",
+            sortOrder: 0,
+          },
+        ],
+      },
+    ],
     metadata: {
       kind: "anime",
       studio: "Studio Lyra",
@@ -148,8 +184,6 @@ export const SAMPLE_ENTERTAINMENT_ITEMS: EntertainmentItem[] = [
     subtitle: "Sample Sci-Fi Thriller Anime",
     category: "anime",
     status: "completed",
-    description:
-      "A temporal detective investigates a locked-room symphony hall where every instrument plays tomorrow's echo.",
     personalRating: 9.3,
     releaseYear: 2026,
     genres: ["Sci-Fi", "Thriller", "Music"],
@@ -158,13 +192,11 @@ export const SAMPLE_ENTERTAINMENT_ITEMS: EntertainmentItem[] = [
     dateAdded: "2026-10-28",
     startDate: "2026-10-28",
     completionDate: "2026-11-04",
-    reviewDate: "2026-11-05",
-    personalReview:
-      "Smart puzzle plotting with zero wasted episodes. Every clue placed in the first movement pays off in the finale.",
     isFavorite: true,
     isFeatured: false,
     isPublished: true,
     moodTags: ["Cerebral", "Intense"],
+    characters: [],
     metadata: {
       kind: "anime",
       studio: "Kagura Works",
@@ -182,8 +214,6 @@ export const SAMPLE_ENTERTAINMENT_ITEMS: EntertainmentItem[] = [
     subtitle: "Sample Poetic Fantasy OVA",
     category: "anime",
     status: "planned",
-    description:
-      "An archipelago cartographer sails across bioluminescent tides mapping islands that only surface at dusk.",
     personalRating: 0,
     releaseYear: 2027,
     genres: ["Fantasy", "Adventure", "Atmospheric"],
@@ -195,6 +225,7 @@ export const SAMPLE_ENTERTAINMENT_ITEMS: EntertainmentItem[] = [
     isFeatured: false,
     isPublished: true,
     moodTags: ["Serene", "Dreamy"],
+    characters: [],
     metadata: {
       kind: "anime",
       studio: "Studio Lyra",
@@ -210,7 +241,7 @@ export const SAMPLE_ENTERTAINMENT_ITEMS: EntertainmentItem[] = [
     slug: "crescent-library-of-ash",
     title: "Crescent Library of Ash",
     subtitle: "Sample Seinen Fantasy Manga",
-    category: "manga-books",
+    category: "manga",
     status: "reading",
     description:
       "In a world where memories crystallize into ink, an apprentice restorer pieces together erased centuries.",
@@ -227,9 +258,16 @@ export const SAMPLE_ENTERTAINMENT_ITEMS: EntertainmentItem[] = [
     isFavorite: false,
     isFeatured: false,
     isPublished: true,
+    relatedAnimeId: "sample-anime-1",
+    relatedAnime: {
+      id: "sample-anime-1",
+      slug: "starlight-express-to-andromeda",
+      title: "Starlight Express to Andromeda",
+      coverImage: "/images/artworks/poster-anime.jpg",
+    },
     moodTags: ["Reflective", "Rich Lore"],
     metadata: {
-      kind: "manga-books",
+      kind: "manga",
       format: "Manga",
       author: "Aoi Mizuki",
       chaptersOrPages: "Ch. 42 / 68",
@@ -258,7 +296,7 @@ export const SAMPLE_ENTERTAINMENT_ITEMS: EntertainmentItem[] = [
       "Luminous prose with unforgettable quiet chapters about solitude, memory, and craft.",
     isFavorite: true,
     isFeatured: false,
-    isPublished: true,
+    isPublished: false,
     moodTags: ["Poetic", "Quiet", "Philosophical"],
     metadata: {
       kind: "manga-books",
@@ -286,7 +324,7 @@ export const SAMPLE_ENTERTAINMENT_ITEMS: EntertainmentItem[] = [
     wishlistPriority: "Medium",
     isFavorite: false,
     isFeatured: false,
-    isPublished: true,
+    isPublished: false,
     moodTags: ["Thought-Provoking", "Rich Lore"],
     metadata: {
       kind: "manga-books",
@@ -393,7 +431,7 @@ export const SAMPLE_ENTERTAINMENT_ITEMS: EntertainmentItem[] = [
     slug: "signal-between-seasons",
     title: "Signal Between Seasons",
     subtitle: "Sample Mystery Time-Slip Drama",
-    category: "dramas-series",
+    category: "dramas",
     status: "watching",
     description:
       "Two radio hosts separated by twenty years discover their late-night frequencies cross whenever a comet passes overhead.",
@@ -412,7 +450,7 @@ export const SAMPLE_ENTERTAINMENT_ITEMS: EntertainmentItem[] = [
     isPublished: true,
     moodTags: ["Nostalgic", "Heartfelt"],
     metadata: {
-      kind: "dramas-series",
+      kind: "dramas",
       origin: "South Korea",
       seasonsWatched: 1,
       totalSeasons: 1,
@@ -426,7 +464,7 @@ export const SAMPLE_ENTERTAINMENT_ITEMS: EntertainmentItem[] = [
     slug: "midnight-station-platform-9",
     title: "Midnight Station: Platform 9",
     subtitle: "Sample Anthology Thriller Series",
-    category: "dramas-series",
+    category: "web-series",
     status: "completed",
     description:
       "Passengers stranded at a fog-bound bullet train terminal uncover overlapping memories across three seasons.",
@@ -446,7 +484,7 @@ export const SAMPLE_ENTERTAINMENT_ITEMS: EntertainmentItem[] = [
     isPublished: true,
     moodTags: ["Tense", "Atmospheric"],
     metadata: {
-      kind: "dramas-series",
+      kind: "web-series",
       origin: "Japan",
       seasonsWatched: 3,
       totalSeasons: 3,
@@ -639,35 +677,42 @@ export const SAMPLE_FAVORITE_COLLECTIONS: FavoriteCollectionPreview[] = [
     title: "Worldbuilding & Ink",
     subtitle: "Sample intricate lore across RPGs and illustrated stories",
     categoryLabel: "Storytelling",
-    href: "/manga-books",
-    itemCount: 3,
+    href: "/manga",
+    itemCount: 2,
     accentGradient: "from-[#C084FC]/25 via-[#17102C]/60 to-[#522B91]/30",
     highlightTitles: [
       "Crescent Library of Ash",
-      "The Glass Cartographer",
       "Astral Chronicles: Echoes of Vesper",
     ],
     isSampleData: true,
   },
 ];
 
-const ratedItems = SAMPLE_ENTERTAINMENT_ITEMS.filter(
+const publishedSampleItems = SAMPLE_ENTERTAINMENT_ITEMS.filter(
+  (item) =>
+    item.isPublished &&
+    item.category !== "manga-books" &&
+    item.category !== "dramas-series"
+);
+
+const ratedItems = publishedSampleItems.filter(
   (item) => item.personalRating > 0
 );
 
 export const SAMPLE_UNIVERSE_STATS: UniverseStats = {
-  totalEntries: SAMPLE_ENTERTAINMENT_ITEMS.length,
-  completedCount: SAMPLE_ENTERTAINMENT_ITEMS.filter(
+  totalEntries: publishedSampleItems.length,
+  completedCount: publishedSampleItems.filter(
     (item) => item.status === "completed"
   ).length,
-  currentlyActiveCount: SAMPLE_ENTERTAINMENT_ITEMS.filter((item) =>
-    ["playing", "watching", "reading", "listening"].includes(item.status)
+  currentlyActiveCount: publishedSampleItems.filter(
+    (item) =>
+      item.status !== undefined &&
+      ["playing", "watching", "reading", "listening"].includes(item.status)
   ).length,
-  plannedCount: SAMPLE_ENTERTAINMENT_ITEMS.filter(
+  plannedCount: publishedSampleItems.filter(
     (item) => item.status === "planned"
   ).length,
-  favoritesCount: SAMPLE_ENTERTAINMENT_ITEMS.filter((item) => item.isFavorite)
-    .length,
+  favoritesCount: publishedSampleItems.filter((item) => item.isFavorite).length,
   diaryEntriesCount: SAMPLE_DIARY_ENTRIES.length,
   averageRating: Number(
     (

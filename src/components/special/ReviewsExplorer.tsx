@@ -11,9 +11,10 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { EntertainmentItem, MediaCategory } from "@/types/universe";
+import { ActiveMediaCategory, EntertainmentItem } from "@/types/universe";
 import {
-  CATEGORY_LABELS,
+  ACTIVE_CATEGORIES,
+  getCategoryLabel,
   getCreatorLabel,
 } from "@/lib/universeFormatters";
 import type { DataSourceMode } from "@/lib/repositories/universeRepository";
@@ -35,7 +36,9 @@ export function ReviewsExplorer({
   error?: string;
 }) {
   const [query, setQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<"all" | MediaCategory>("all");
+  const [categoryFilter, setCategoryFilter] = useState<
+    "all" | ActiveMediaCategory
+  >("all");
   const [sortBy, setSortBy] = useState<"newest" | "highest">("newest");
 
   const filtered = useMemo(() => {
@@ -162,17 +165,19 @@ export function ReviewsExplorer({
                 name="reviews-category-filter"
                 value={categoryFilter}
                 onChange={(e) =>
-                  setCategoryFilter(e.target.value as "all" | MediaCategory)
+                  setCategoryFilter(e.target.value as "all" | ActiveMediaCategory)
                 }
                 aria-label="Filter reviews by category"
                 className="rounded-xl border border-[#C084FC]/20 bg-[#090714]/80 px-3 py-2 text-xs sm:text-sm text-[#F5F3FF] focus:border-[#C084FC]/60 focus:outline-none cursor-pointer"
               >
                 <option value="all">Category: All</option>
-                {(Object.keys(CATEGORY_LABELS) as MediaCategory[]).map((cat) => (
-                  <option key={cat} value={cat}>
-                    {CATEGORY_LABELS[cat]}
-                  </option>
-                ))}
+                {ACTIVE_CATEGORIES.filter((cat) => cat !== "anime").map(
+                  (cat) => (
+                    <option key={cat} value={cat}>
+                      {getCategoryLabel(cat)}
+                    </option>
+                  )
+                )}
               </select>
 
               <select
@@ -225,17 +230,19 @@ export function ReviewsExplorer({
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <StatusBadge
-                            label={CATEGORY_LABELS[item.category]}
+                            label={getCategoryLabel(item.category)}
                             tone="nebula"
                           />
-                          <MediaStatusBadge status={item.status} />
+                          {item.status && <MediaStatusBadge status={item.status} />}
                           <span className="inline-flex items-center gap-1 font-mono-tabular text-xs text-[#8278A8]">
                             <Calendar className="h-3.5 w-3.5 text-[#C084FC]" aria-hidden />
                             {item.reviewDate ?? item.dateAdded}
                           </span>
                         </div>
 
-                        <RatingDisplay rating={item.personalRating} />
+                        {item.personalRating > 0 && (
+                          <RatingDisplay rating={item.personalRating} />
+                        )}
                       </div>
 
                       <div>
@@ -243,7 +250,9 @@ export function ReviewsExplorer({
                           {item.title}
                         </h2>
                         <p className="text-xs text-[#8278A8]">
-                          {getCreatorLabel(item)} · {item.releaseYear}
+                          {[getCreatorLabel(item), item.releaseYear ? String(item.releaseYear) : ""]
+                            .filter(Boolean)
+                            .join(" · ") || getCategoryLabel(item.category)}
                         </p>
                       </div>
 

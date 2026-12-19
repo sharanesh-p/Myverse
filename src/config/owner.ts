@@ -4,8 +4,7 @@ import { OwnerProfile } from "@/types/universe";
  * Configurable owner identity for MyVerse.
  *
  * Replace these defaults via environment variables (NEXT_PUBLIC_OWNER_*)
- * or update this file directly. In Phase 3/4, this will be hydrated from
- * the Supabase owner profile table and editable from the private Admin Dashboard.
+ * or update from the private Admin Dashboard.
  */
 export const OWNER_CONFIG: OwnerProfile = {
   name: process.env.NEXT_PUBLIC_OWNER_NAME || "[Your Name]",
@@ -15,7 +14,7 @@ export const OWNER_CONFIG: OwnerProfile = {
     "Curator of Worlds, Stories & Late-Night Soundtracks",
   bio:
     process.env.NEXT_PUBLIC_OWNER_BIO ||
-    "Configurable owner introduction placeholder. Replace with your real story, creative outlook, and what draws you to unforgettable games, anime, cinema, books, and music.",
+    "Configurable owner introduction placeholder. Replace with your real story, creative outlook, and what draws you to unforgettable games, anime, manga, cinema, series, dramas, and music.",
   avatarUrl:
     process.env.NEXT_PUBLIC_OWNER_AVATAR_URL || "/images/owner-placeholder.jpg",
   locationLabel:
@@ -29,19 +28,19 @@ export const OWNER_CONFIG: OwnerProfile = {
       id: "int-gaming",
       label: "Narrative & Tactical RPGs",
       category: "gaming",
-      note: "Rich lore, atmospheric worlds & memorable combat",
+      note: "Rich lore, atmospheric worlds & unforgettable journeys",
     },
     {
       id: "int-anime",
       label: "Atmospheric Anime",
       category: "anime",
-      note: "Starlit cinematography, emotional arcs & original series",
+      note: "Starlit cinematography, favourite characters & timeless quotes",
     },
     {
       id: "int-manga",
-      label: "Manga & Speculative Fiction",
-      category: "manga-books",
-      note: "Expressive ink panels & deep worldbuilding",
+      label: "Manga Worlds",
+      category: "manga",
+      note: "Expressive ink panels & deep storytelling",
     },
     {
       id: "int-movies",
@@ -50,10 +49,16 @@ export const OWNER_CONFIG: OwnerProfile = {
       note: "Visual storytelling that lingers long after credits",
     },
     {
+      id: "int-web-series",
+      label: "Serialized Web Series",
+      category: "web-series",
+      note: "Slow-burn mysteries & multi-season arcs",
+    },
+    {
       id: "int-dramas",
-      label: "Character-Driven Series",
-      category: "dramas-series",
-      note: "Slow-burn mysteries & poignant slice-of-life",
+      label: "Emotional Dramas",
+      category: "dramas",
+      note: "Poignant slice-of-life & heartfelt human stories",
     },
     {
       id: "int-music",

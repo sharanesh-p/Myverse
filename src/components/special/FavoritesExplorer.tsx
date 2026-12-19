@@ -2,8 +2,11 @@
 
 import React, { useMemo, useState } from "react";
 import { Heart, Sparkles } from "lucide-react";
-import { EntertainmentItem, MediaCategory } from "@/types/universe";
-import { CATEGORY_LABELS } from "@/lib/universeFormatters";
+import { ActiveMediaCategory, EntertainmentItem } from "@/types/universe";
+import {
+  ACTIVE_CATEGORIES,
+  getCategoryLabel,
+} from "@/lib/universeFormatters";
 import type { DataSourceMode } from "@/lib/repositories/universeRepository";
 import { CosmicCard } from "@/components/ui/CosmicCard";
 import { DataStateNotice } from "@/components/ui/DataStateNotice";
@@ -22,18 +25,14 @@ export function FavoritesExplorer({
   hasSampleRows: boolean;
   error?: string;
 }) {
-  const [selectedCategory, setSelectedCategory] = useState<"all" | MediaCategory>("all");
+  const [selectedCategory, setSelectedCategory] = useState<
+    "all" | ActiveMediaCategory
+  >("all");
 
   const categoriesWithFavorites = useMemo(() => {
-    const order: MediaCategory[] = [
-      "gaming",
-      "anime",
-      "manga-books",
-      "movies",
-      "dramas-series",
-      "music",
-    ];
-    return order.filter((cat) => items.some((item) => item.category === cat));
+    return ACTIVE_CATEGORIES.filter((cat) =>
+      items.some((item) => item.category === cat)
+    );
   }, [items]);
 
   const visibleGroups = useMemo(() => {
@@ -44,7 +43,7 @@ export function FavoritesExplorer({
 
     return cats.map((cat) => ({
       category: cat,
-      label: CATEGORY_LABELS[cat],
+      label: getCategoryLabel(cat),
       items: items.filter((item) => item.category === cat),
     }));
   }, [categoriesWithFavorites, items, selectedCategory]);
@@ -139,7 +138,7 @@ export function FavoritesExplorer({
                       : "border-[#C084FC]/18 bg-[#17102C]/70 text-[#B7AED4] hover:text-[#F5F3FF]"
                   )}
                 >
-                  {CATEGORY_LABELS[cat]} ({count})
+                  {getCategoryLabel(cat)} ({count})
                 </button>
               );
             })}

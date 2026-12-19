@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Clapperboard,
   Film,
   Gamepad2,
   Music2,
@@ -28,10 +29,13 @@ const INTEREST_ICONS: Record<
 > = {
   gaming: Gamepad2,
   anime: Sparkles,
-  "manga-books": BookOpen,
+  manga: BookOpen,
   movies: Film,
-  "dramas-series": Tv,
+  "web-series": Tv,
+  dramas: Clapperboard,
   music: Music2,
+  "manga-books": BookOpen,
+  "dramas-series": Clapperboard,
 };
 
 export function PersonalIntro({
@@ -140,7 +144,7 @@ export function PersonalIntro({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {owner.interests.map((interest) => {
-                const Icon = INTEREST_ICONS[interest.category];
+                const Icon = INTEREST_ICONS[interest.category] ?? Sparkles;
                 return (
                   <div
                     key={interest.id}

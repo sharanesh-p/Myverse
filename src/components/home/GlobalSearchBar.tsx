@@ -113,10 +113,12 @@ export function GlobalSearchBar({
                   <span className="truncate text-xs font-medium text-[#F5F3FF]">
                     {item.title}
                   </span>
-                  <MediaStatusBadge status={item.status} />
+                  {item.status && <MediaStatusBadge status={item.status} />}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <RatingDisplay rating={item.personalRating} compact />
+                  {item.personalRating > 0 && (
+                    <RatingDisplay rating={item.personalRating} compact />
+                  )}
                   <ArrowRight className="h-3.5 w-3.5 text-[#8278A8]" aria-hidden />
                 </div>
               </Link>

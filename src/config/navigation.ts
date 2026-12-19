@@ -9,6 +9,7 @@ export interface NavItem {
     | "book"
     | "film"
     | "tv"
+    | "clapperboard"
     | "music"
     | "heart"
     | "message"
@@ -38,7 +39,7 @@ export const NAV_ITEMS: NavItem[] = [
     iconName: "gamepad",
     group: "collections",
     phaseBadge: "Phase 2",
-    description: "Interactive worlds, completion logs, platforms, and hours invested.",
+    description: "Interactive worlds, favourite adventures, and visual keepsakes.",
   },
   {
     id: "anime",
@@ -47,16 +48,16 @@ export const NAV_ITEMS: NavItem[] = [
     iconName: "sparkles",
     group: "collections",
     phaseBadge: "Phase 2",
-    description: "Episodic journeys, studios, seasonal favorites, and visual impressions.",
+    description: "Starlit anime worlds, favourite characters, and memorable quotes.",
   },
   {
-    id: "manga-books",
-    label: "Manga & Books",
-    href: "/manga-books",
+    id: "manga",
+    label: "Manga",
+    href: "/manga",
     iconName: "book",
     group: "collections",
     phaseBadge: "Phase 2",
-    description: "Illustrated chapters, light novels, and literary worlds.",
+    description: "Illustrated chapters, monochrome panels, and anime adaptations.",
   },
   {
     id: "movies",
@@ -65,16 +66,25 @@ export const NAV_ITEMS: NavItem[] = [
     iconName: "film",
     group: "collections",
     phaseBadge: "Phase 2",
-    description: "Feature films, directors, runtime archives, and midnight screenings.",
+    description: "Feature films, cosmic cinema, and midnight screenings.",
   },
   {
-    id: "dramas-series",
-    label: "Dramas & Series",
-    href: "/dramas-series",
+    id: "web-series",
+    label: "Web Series",
+    href: "/web-series",
     iconName: "tv",
     group: "collections",
     phaseBadge: "Phase 2",
-    description: "Multi-season stories, K-dramas, and serialized television.",
+    description: "Serialized streaming stories and multi-episode arcs.",
+  },
+  {
+    id: "dramas",
+    label: "Dramas",
+    href: "/dramas",
+    iconName: "clapperboard",
+    group: "collections",
+    phaseBadge: "Phase 2",
+    description: "Emotional television dramas and unforgettable character journeys.",
   },
   {
     id: "music",
@@ -83,7 +93,7 @@ export const NAV_ITEMS: NavItem[] = [
     iconName: "music",
     group: "collections",
     phaseBadge: "Phase 2",
-    description: "Soundtracks, albums, repeat tracks, and sonic atmospheres.",
+    description: "Songs, soundtracks, artwork, and integrated cosmic playback.",
   },
   {
     id: "favorites",
@@ -101,7 +111,7 @@ export const NAV_ITEMS: NavItem[] = [
     iconName: "message",
     group: "archive",
     phaseBadge: "Phase 2",
-    description: "Long-form personal reflections, critiques, and ratings.",
+    description: "Personal reflections, critiques, and ratings where logged.",
   },
   {
     id: "diary",
@@ -119,7 +129,7 @@ export const NAV_ITEMS: NavItem[] = [
     iconName: "clock",
     group: "archive",
     phaseBadge: "Phase 2",
-    description: "Chronological constellation of every memory across the years.",
+    description: "Chronological constellation of memories across time.",
   },
   {
     id: "wishlist",
@@ -137,6 +147,6 @@ export const NAV_ITEMS: NavItem[] = [
     iconName: "chart",
     group: "archive",
     phaseBadge: "Phase 2",
-    description: "Distribution, completion velocity, genre balance, and rating telemetry.",
+    description: "Distribution, completion ratios, and category telemetry.",
   },
 ];

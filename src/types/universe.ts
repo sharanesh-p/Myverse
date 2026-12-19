@@ -1,10 +1,15 @@
-export type MediaCategory =
+export type ActiveMediaCategory =
   | "gaming"
   | "anime"
-  | "manga-books"
+  | "manga"
   | "movies"
-  | "dramas-series"
+  | "web-series"
+  | "dramas"
   | "music";
+
+export type LegacyMediaCategory = "manga-books" | "dramas-series";
+
+export type MediaCategory = ActiveMediaCategory | LegacyMediaCategory;
 
 export type MediaStatus =
   | "playing"
@@ -17,64 +22,103 @@ export type MediaStatus =
 
 export type WishlistPriority = "Next Up" | "High" | "Medium";
 
+export interface CharacterQuote {
+  id: string;
+  characterId: string;
+  quoteText: string;
+  sortOrder: number;
+}
+
+export interface AnimeCharacter {
+  id: string;
+  animeId: string;
+  name: string;
+  imageUrl?: string;
+  sortOrder: number;
+  quotes: CharacterQuote[];
+}
+
+export interface RelatedAnimeSummary {
+  id: string;
+  slug: string;
+  title: string;
+  coverImage: string;
+}
+
 export interface BaseCategoryMetadata {
   kind: MediaCategory;
 }
 
 export interface GamingMetadata extends BaseCategoryMetadata {
   kind: "gaming";
-  platform: string;
-  developer: string;
+  platform?: string;
+  developer?: string;
   hoursPlayed?: number;
   completionType?: string;
 }
 
 export interface AnimeMetadata extends BaseCategoryMetadata {
   kind: "anime";
-  studio: string;
-  episodesWatched: number;
-  totalEpisodes: number;
+  studio?: string;
+  episodesWatched?: number;
+  totalEpisodes?: number;
   seasons?: number;
   season?: string;
 }
 
-export interface MangaBooksMetadata extends BaseCategoryMetadata {
-  kind: "manga-books";
-  format: "Manga" | "Light Novel" | "Book";
-  author: string;
+export interface MangaMetadata extends BaseCategoryMetadata {
+  kind: "manga";
+  format?: "Manga" | "Light Novel" | "Book";
+  author?: string;
   chaptersOrPages?: string;
 }
 
 export interface MoviesMetadata extends BaseCategoryMetadata {
   kind: "movies";
-  director: string;
-  runtimeMinutes: number;
-  releaseYear: number;
+  director?: string;
+  runtimeMinutes?: number;
+  releaseYear?: number;
 }
 
-export interface DramasSeriesMetadata extends BaseCategoryMetadata {
-  kind: "dramas-series";
-  origin: string;
-  seasonsWatched: number;
-  totalSeasons: number;
+export interface WebSeriesMetadata extends BaseCategoryMetadata {
+  kind: "web-series";
+  origin?: string;
+  seasonsWatched?: number;
+  totalSeasons?: number;
+  episodesWatched?: number;
+  totalEpisodes?: number;
+}
+
+export interface DramasMetadata extends BaseCategoryMetadata {
+  kind: "dramas";
+  origin?: string;
+  seasonsWatched?: number;
+  totalSeasons?: number;
   episodesWatched?: number;
   totalEpisodes?: number;
 }
 
 export interface MusicMetadata extends BaseCategoryMetadata {
   kind: "music";
-  artist: string;
-  releaseType: "Album" | "OST" | "Single" | "EP";
+  artist?: string;
+  releaseType?: "Album" | "OST" | "Single" | "EP";
   favoriteTrack?: string;
+}
+
+export interface LegacyCategoryMetadata extends BaseCategoryMetadata {
+  kind: LegacyMediaCategory;
+  [key: string]: unknown;
 }
 
 export type CategoryMetadata =
   | GamingMetadata
   | AnimeMetadata
-  | MangaBooksMetadata
+  | MangaMetadata
   | MoviesMetadata
-  | DramasSeriesMetadata
-  | MusicMetadata;
+  | WebSeriesMetadata
+  | DramasMetadata
+  | MusicMetadata
+  | LegacyCategoryMetadata;
 
 export interface EntertainmentItem {
   id: string;
@@ -82,10 +126,10 @@ export interface EntertainmentItem {
   title: string;
   subtitle?: string;
   category: MediaCategory;
-  status: MediaStatus;
-  description: string;
-  personalRating: number; // 0 - 10 scale (0 for unrated planned items)
-  releaseYear: number;
+  status?: MediaStatus;
+  description?: string;
+  personalRating: number; // 0 - 10 scale (0 for unrated entries)
+  releaseYear?: number;
   genres: string[];
   coverImage: string;
   coverAccent: string;
@@ -100,7 +144,16 @@ export interface EntertainmentItem {
   wishlistPriority?: WishlistPriority;
   moodTags: string[];
   metadata: CategoryMetadata;
-  /** Clearly separates Phase 1/2 sample data from future Supabase owner entries */
+  /** Manga -> Anime relationship */
+  relatedAnimeId?: string;
+  relatedAnime?: RelatedAnimeSummary;
+  /** Anime favourite characters and their quotes */
+  characters?: AnimeCharacter[];
+  /** Private music-audio storage object path (admin-only, stripped from public reads) */
+  audioPath?: string;
+  /** Ephemeral signed URL generated server-side for playback */
+  audioUrl?: string;
+  /** Clearly separates sample seed/preview data from owner entries */
   isSampleData: boolean;
 }
 
@@ -161,7 +214,7 @@ export interface UniverseStats {
 }
 
 export interface CategoryStatSummary {
-  category: MediaCategory;
+  category: ActiveMediaCategory;
   label: string;
   total: number;
   completed: number;

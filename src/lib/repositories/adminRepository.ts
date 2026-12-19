@@ -1,12 +1,12 @@
 import { connection } from "next/server";
 import { OWNER_CONFIG } from "@/config/owner";
 import { requireOwnerPage } from "@/lib/auth/ownerGuard";
+import { hydrateMediaItems } from "@/lib/repositories/mediaHydration";
 import {
   DbDiaryEntryRow,
   DbMediaItemRow,
   DbOwnerProfileRow,
   mapDbDiaryEntryToDomain,
-  mapDbMediaItemToDomain,
   mapDbOwnerProfileToDomain,
 } from "@/lib/supabase/mappers";
 import {
@@ -65,8 +65,10 @@ export async function fetchAdminDashboardBundle(): Promise<AdminDashboardBundle>
     );
   }
 
-  const mediaItems = ((mediaRes.data ?? []) as DbMediaItemRow[]).map(
-    mapDbMediaItemToDomain
+  const mediaItems = await hydrateMediaItems(
+    supabase,
+    (mediaRes.data ?? []) as DbMediaItemRow[],
+    { includePrivate: true }
   );
 
   type DiaryJoinRow = DbDiaryEntryRow & {

@@ -189,14 +189,17 @@ export function GlobalSearchModal({
                         <span className="truncate text-sm font-medium text-[#F5F3FF]">
                           {item.title}
                         </span>
-                        <MediaStatusBadge status={item.status} />
+                        {item.status && <MediaStatusBadge status={item.status} />}
                       </div>
                       <p className="mt-0.5 truncate text-xs text-[#8278A8]">
-                        {item.genres.join(" · ")} — {item.moodTags.join(", ")}
+                        {item.genres.join(" · ") || item.category}
+                        {item.moodTags.length > 0 ? ` — ${item.moodTags.join(", ")}` : ""}
                       </p>
                     </div>
                     <div className="flex items-center gap-2.5 shrink-0">
-                      <RatingDisplay rating={item.personalRating} compact />
+                      {item.personalRating > 0 && (
+                        <RatingDisplay rating={item.personalRating} compact />
+                      )}
                       <ArrowRight
                         className="h-4 w-4 text-[#8278A8] group-hover:text-[#C084FC] transition-colors"
                         aria-hidden

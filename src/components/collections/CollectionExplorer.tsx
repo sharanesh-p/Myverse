@@ -3,13 +3,14 @@
 import React, { useMemo, useState } from "react";
 import {
   BookOpen,
+  Clapperboard,
   Film,
   Gamepad2,
   Music2,
   Sparkles,
   Tv,
 } from "lucide-react";
-import { EntertainmentItem, MediaCategory } from "@/types/universe";
+import { ActiveMediaCategory, EntertainmentItem } from "@/types/universe";
 import {
   getCreatorLabel,
   STATUS_LABELS,
@@ -29,7 +30,7 @@ import { CollectionList } from "./CollectionList";
 import { EmptyFilterState } from "./EmptyFilterState";
 
 interface CollectionExplorerProps {
-  category: MediaCategory;
+  category: ActiveMediaCategory;
   title: string;
   subtitle: string;
   description: string;
@@ -40,50 +41,17 @@ interface CollectionExplorerProps {
 }
 
 const CATEGORY_ICONS: Record<
-  MediaCategory,
+  ActiveMediaCategory,
   React.ComponentType<{ className?: string }>
 > = {
   gaming: Gamepad2,
   anime: Sparkles,
-  "manga-books": BookOpen,
+  manga: BookOpen,
   movies: Film,
-  "dramas-series": Tv,
+  "web-series": Tv,
+  dramas: Clapperboard,
   music: Music2,
 };
-
-function getSpecificFilterLabel(category: MediaCategory): string {
-  switch (category) {
-    case "gaming":
-      return "Platform";
-    case "anime":
-      return "Year";
-    case "manga-books":
-      return "Format";
-    case "movies":
-      return "Year";
-    case "dramas-series":
-      return "Origin";
-    case "music":
-      return "Release Type";
-  }
-}
-
-function getSpecificFilterValue(item: EntertainmentItem): string {
-  switch (item.metadata.kind) {
-    case "gaming":
-      return item.metadata.platform;
-    case "anime":
-      return String(item.releaseYear);
-    case "manga-books":
-      return item.metadata.format;
-    case "movies":
-      return String(item.metadata.releaseYear);
-    case "dramas-series":
-      return item.metadata.origin;
-    case "music":
-      return item.metadata.releaseType;
-  }
-}
 
 export function CollectionExplorer({
   category,
@@ -98,15 +66,19 @@ export function CollectionExplorer({
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [genreFilter, setGenreFilter] = useState("all");
-  const [specificFilter, setSpecificFilter] = useState("all");
   const [sortBy, setSortBy] = useState<SortOption>("recent");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
 
   const Icon = CATEGORY_ICONS[category];
-  const specificLabel = getSpecificFilterLabel(category);
 
   const statusOptions = useMemo(() => {
-    const unique = Array.from(new Set(items.map((i) => i.status)));
+    const unique = Array.from(
+      new Set(
+        items
+          .map((i) => i.status)
+          .filter((s): s is NonNullable<typeof s> => Boolean(s))
+      )
+    );
     return unique.map((st) => ({
       value: st,
       label: STATUS_LABELS[st],
@@ -118,16 +90,10 @@ export function CollectionExplorer({
     return unique.map((g) => ({ value: g, label: g }));
   }, [items]);
 
-  const specificOptions = useMemo(() => {
-    const unique = Array.from(
-      new Set(items.map((i) => getSpecificFilterValue(i)))
-    ).sort();
-    return unique.map((val) => ({ value: val, label: val }));
-  }, [items]);
-
   const statusSummary = useMemo(() => {
     const counts = new Map<string, number>();
     for (const item of items) {
+      if (!item.status) continue;
       const label = STATUS_LABELS[item.status];
       counts.set(label, (counts.get(label) ?? 0) + 1);
     }
@@ -141,21 +107,21 @@ export function CollectionExplorer({
       if (statusFilter !== "all" && item.status !== statusFilter) return false;
       if (genreFilter !== "all" && !item.genres.includes(genreFilter))
         return false;
-      if (
-        specificFilter !== "all" &&
-        getSpecificFilterValue(item) !== specificFilter
-      ) {
-        return false;
-      }
 
       if (q) {
+        const characterNames =
+          item.category === "anime" && item.characters
+            ? item.characters.map((c) => c.name)
+            : [];
         const haystack = [
           item.title,
           item.subtitle ?? "",
-          item.description,
+          item.category === "anime" ? "" : (item.description ?? ""),
           getCreatorLabel(item),
+          item.relatedAnime?.title ?? "",
           ...item.genres,
           ...item.moodTags,
+          ...characterNames,
         ]
           .join(" ")
           .toLowerCase();
@@ -170,7 +136,7 @@ export function CollectionExplorer({
         case "rating":
           return b.personalRating - a.personalRating;
         case "year":
-          return b.releaseYear - a.releaseYear;
+          return (b.releaseYear ?? 0) - (a.releaseYear ?? 0);
         case "alpha":
           return a.title.localeCompare(b.title);
         case "recent":
@@ -178,43 +144,42 @@ export function CollectionExplorer({
           return b.dateAdded.localeCompare(a.dateAdded);
       }
     });
-  }, [items, searchQuery, statusFilter, genreFilter, specificFilter, sortBy]);
+  }, [items, searchQuery, statusFilter, genreFilter, sortBy]);
 
   const hasActiveFilters =
     searchQuery.trim().length > 0 ||
     statusFilter !== "all" ||
-    genreFilter !== "all" ||
-    specificFilter !== "all";
+    genreFilter !== "all";
 
   const clearFilters = () => {
     setSearchQuery("");
     setStatusFilter("all");
     setGenreFilter("all");
-    setSpecificFilter("all");
   };
 
   const filterConfigs: FilterSelectOption[] = [
-    {
-      id: `${category}-specific-filter`,
-      label: specificLabel,
-      value: specificFilter,
-      options: specificOptions,
-      onChange: setSpecificFilter,
-    },
-    {
-      id: `${category}-status-filter`,
-      label: "Status",
-      value: statusFilter,
-      options: statusOptions,
-      onChange: setStatusFilter,
-    },
-    {
-      id: `${category}-genre-filter`,
-      label: "Genre",
-      value: genreFilter,
-      options: genreOptions,
-      onChange: setGenreFilter,
-    },
+    ...(statusOptions.length > 0
+      ? [
+          {
+            id: `${category}-status-filter`,
+            label: "Status",
+            value: statusFilter,
+            options: statusOptions,
+            onChange: setStatusFilter,
+          },
+        ]
+      : []),
+    ...(genreOptions.length > 0
+      ? [
+          {
+            id: `${category}-genre-filter`,
+            label: "Genre",
+            value: genreFilter,
+            options: genreOptions,
+            onChange: setGenreFilter,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -271,19 +236,21 @@ export function CollectionExplorer({
               </span>
             </div>
 
-            <div className="flex flex-wrap gap-1.5 sm:justify-end">
-              {statusSummary.map(([label, count]) => (
-                <span
-                  key={label}
-                  className="rounded-full border border-[#C084FC]/16 bg-[#090714]/60 px-2.5 py-0.5 text-[11px] text-[#B7AED4]"
-                >
-                  <span className="font-mono-tabular text-[#F5F3FF] font-medium">
-                    {count}
-                  </span>{" "}
-                  {label}
-                </span>
-              ))}
-            </div>
+            {statusSummary.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 sm:justify-end">
+                {statusSummary.map(([label, count]) => (
+                  <span
+                    key={label}
+                    className="rounded-full border border-[#C084FC]/16 bg-[#090714]/60 px-2.5 py-0.5 text-[11px] text-[#B7AED4]"
+                  >
+                    <span className="font-mono-tabular text-[#F5F3FF] font-medium">
+                      {count}
+                    </span>{" "}
+                    {label}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </CosmicCard>
@@ -302,7 +269,7 @@ export function CollectionExplorer({
           <CollectionToolbar
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
-            searchPlaceholder={`Search ${title.toLowerCase()} by title, creator, genre, or mood...`}
+            searchPlaceholder={`Search ${title.toLowerCase()} by title, genre, or mood...`}
             filters={filterConfigs}
             sortBy={sortBy}
             onSortChange={setSortBy}

@@ -1,14 +1,38 @@
 import { OWNER_CONFIG } from "@/config/owner";
+import { isActiveCategory } from "@/lib/universeFormatters";
 import {
+  AnimeCharacter,
   CategoryMetadata,
+  CharacterQuote,
   DiaryEntry,
   EntertainmentItem,
   MediaCategory,
   MediaStatus,
   OwnerInterest,
   OwnerProfile,
+  RelatedAnimeSummary,
   WishlistPriority,
 } from "@/types/universe";
+
+export interface DbCharacterQuoteRow {
+  id: string;
+  character_id: string;
+  quote_text: string;
+  sort_order: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface DbAnimeCharacterRow {
+  id: string;
+  anime_id: string;
+  name: string;
+  image_url: string | null;
+  sort_order: number;
+  created_at?: string;
+  updated_at?: string;
+  character_quotes?: DbCharacterQuoteRow[] | null;
+}
 
 export interface DbMediaItemRow {
   id: string;
@@ -18,8 +42,8 @@ export interface DbMediaItemRow {
   subtitle: string | null;
   cover_url: string;
   backdrop_url: string | null;
-  release_year: number;
-  status: MediaStatus;
+  release_year: number | null;
+  status: MediaStatus | null;
   rating: number | null;
   is_favorite: boolean;
   is_featured: boolean;
@@ -27,11 +51,13 @@ export interface DbMediaItemRow {
   wishlist_priority: WishlistPriority | null;
   genres: string[] | null;
   tags: string[] | null;
-  description: string;
+  description: string | null;
   personal_review: string | null;
   review_date: string | null;
   completed_at: string | null;
   metadata: Record<string, unknown> | null;
+  related_anime_id: string | null;
+  audio_path: string | null;
   is_sample_data: boolean;
   created_at: string;
   updated_at: string;
@@ -73,10 +99,6 @@ function asOptionalString(value: unknown): string | undefined {
     : undefined;
 }
 
-function asNumber(value: unknown, fallback = 0): number {
-  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
-}
-
 function asOptionalNumber(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value)
     ? value
@@ -90,7 +112,7 @@ function toDateOnly(iso: string | null | undefined): string | undefined {
 
 function mapCategoryMetadata(
   category: MediaCategory,
-  releaseYear: number,
+  releaseYear: number | undefined,
   raw: Record<string, unknown> | null
 ): CategoryMetadata {
   const m = raw ?? {};
@@ -99,8 +121,8 @@ function mapCategoryMetadata(
     case "gaming":
       return {
         kind: "gaming",
-        platform: asString(m.platform, "PC"),
-        developer: asString(m.developer, "Unknown Studio"),
+        platform: asOptionalString(m.platform),
+        developer: asOptionalString(m.developer),
         hoursPlayed: asOptionalNumber(m.hoursPlayed ?? m.hours_played),
         completionType: asOptionalString(
           m.completionType ?? m.completion_type
@@ -109,20 +131,22 @@ function mapCategoryMetadata(
     case "anime":
       return {
         kind: "anime",
-        studio: asString(m.studio, "Unknown Studio"),
-        episodesWatched: asNumber(m.episodesWatched ?? m.episodes_watched, 0),
-        totalEpisodes: asNumber(m.totalEpisodes ?? m.total_episodes, 12),
+        studio: asOptionalString(m.studio),
+        episodesWatched: asOptionalNumber(m.episodesWatched ?? m.episodes_watched),
+        totalEpisodes: asOptionalNumber(m.totalEpisodes ?? m.total_episodes),
         seasons: asOptionalNumber(m.seasons),
         season: asOptionalString(m.season),
       };
-    case "manga-books": {
-      const fmt = asString(m.format, "Manga");
+    case "manga": {
+      const fmt = asOptionalString(m.format);
       const format =
-        fmt === "Light Novel" || fmt === "Book" ? fmt : ("Manga" as const);
+        fmt === "Light Novel" || fmt === "Book" || fmt === "Manga"
+          ? fmt
+          : undefined;
       return {
-        kind: "manga-books",
+        kind: "manga",
         format,
-        author: asString(m.author, "Unknown Author"),
+        author: asOptionalString(m.author),
         chaptersOrPages: asOptionalString(
           m.chaptersOrPages ?? m.chapters_or_pages
         ),
@@ -131,44 +155,93 @@ function mapCategoryMetadata(
     case "movies":
       return {
         kind: "movies",
-        director: asString(m.director, "Unknown Director"),
-        runtimeMinutes: asNumber(m.runtimeMinutes ?? m.runtime_minutes, 120),
-        releaseYear: asNumber(m.releaseYear ?? m.release_year, releaseYear),
+        director: asOptionalString(m.director),
+        runtimeMinutes: asOptionalNumber(m.runtimeMinutes ?? m.runtime_minutes),
+        releaseYear: asOptionalNumber(m.releaseYear ?? m.release_year) ?? releaseYear,
       };
-    case "dramas-series":
+    case "web-series":
+    case "dramas":
       return {
-        kind: "dramas-series",
-        origin: asString(m.origin, "International"),
-        seasonsWatched: asNumber(m.seasonsWatched ?? m.seasons_watched, 1),
-        totalSeasons: asNumber(m.totalSeasons ?? m.total_seasons, 1),
+        kind: category,
+        origin: asOptionalString(m.origin),
+        seasonsWatched: asOptionalNumber(m.seasonsWatched ?? m.seasons_watched),
+        totalSeasons: asOptionalNumber(m.totalSeasons ?? m.total_seasons),
         episodesWatched: asOptionalNumber(
           m.episodesWatched ?? m.episodes_watched
         ),
         totalEpisodes: asOptionalNumber(m.totalEpisodes ?? m.total_episodes),
       };
     case "music": {
-      const rt = asString(m.releaseType ?? m.release_type, "Album");
+      const rt = asOptionalString(m.releaseType ?? m.release_type);
       const releaseType =
-        rt === "OST" || rt === "Single" || rt === "EP"
+        rt === "OST" || rt === "Single" || rt === "EP" || rt === "Album"
           ? rt
-          : ("Album" as const);
+          : undefined;
       return {
         kind: "music",
-        artist: asString(m.artist, "Unknown Artist"),
+        artist: asOptionalString(m.artist),
         releaseType,
         favoriteTrack: asOptionalString(m.favoriteTrack ?? m.favorite_track),
       };
     }
+    case "manga-books":
+    case "dramas-series":
+      return {
+        kind: category,
+        ...m,
+      };
   }
 }
 
-export function mapDbMediaItemToDomain(row: DbMediaItemRow): EntertainmentItem {
+export function mapDbAnimeCharactersToDomain(
+  rows: DbAnimeCharacterRow[]
+): AnimeCharacter[] {
+  return [...rows]
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((charRow) => {
+      const quotes: CharacterQuote[] = [...(charRow.character_quotes ?? [])]
+        .sort((a, b) => a.sort_order - b.sort_order)
+        .map((q) => ({
+          id: q.id,
+          characterId: q.character_id,
+          quoteText: q.quote_text,
+          sortOrder: q.sort_order,
+        }));
+
+      return {
+        id: charRow.id,
+        animeId: charRow.anime_id,
+        name: charRow.name,
+        imageUrl: charRow.image_url ?? undefined,
+        sortOrder: charRow.sort_order,
+        quotes,
+      };
+    });
+}
+
+export interface MapMediaItemOptions {
+  characters?: AnimeCharacter[];
+  relatedAnime?: RelatedAnimeSummary;
+  audioUrl?: string;
+  includePrivateAudioPath?: boolean;
+}
+
+export function mapDbMediaItemToDomain(
+  row: DbMediaItemRow,
+  options: MapMediaItemOptions = {}
+): EntertainmentItem {
   const meta = row.metadata ?? {};
   const startDate = asOptionalString(meta.startDate ?? meta.start_date);
   const coverAccent = asString(
     meta.coverAccent ?? meta.cover_accent,
     "#8B5CF6"
   );
+  const releaseYear =
+    typeof row.release_year === "number" && Number.isFinite(row.release_year)
+      ? row.release_year
+      : undefined;
+
+  const isAnime = row.category === "anime";
 
   return {
     id: row.id,
@@ -176,24 +249,34 @@ export function mapDbMediaItemToDomain(row: DbMediaItemRow): EntertainmentItem {
     title: row.title,
     subtitle: row.subtitle ?? undefined,
     category: row.category,
-    status: row.status,
-    description: row.description,
+    status: row.status ?? undefined,
+    description: isAnime ? undefined : (row.description ?? undefined),
     personalRating: row.rating !== null ? Number(row.rating) : 0,
-    releaseYear: row.release_year,
+    releaseYear,
     genres: Array.isArray(row.genres) ? row.genres : [],
     coverImage: row.cover_url,
     coverAccent,
     dateAdded: toDateOnly(row.created_at) ?? row.created_at,
     startDate: toDateOnly(startDate),
     completionDate: toDateOnly(row.completed_at),
-    reviewDate: toDateOnly(row.review_date),
-    personalReview: row.personal_review ?? undefined,
+    reviewDate: isAnime ? undefined : toDateOnly(row.review_date),
+    personalReview: isAnime ? undefined : (row.personal_review ?? undefined),
     isFavorite: Boolean(row.is_favorite),
     isFeatured: Boolean(row.is_featured),
     isPublished: row.is_published ?? true,
     wishlistPriority: row.wishlist_priority ?? undefined,
     moodTags: Array.isArray(row.tags) ? row.tags : [],
-    metadata: mapCategoryMetadata(row.category, row.release_year, meta),
+    metadata: mapCategoryMetadata(row.category, releaseYear, meta),
+    relatedAnimeId:
+      row.category === "manga" ? (row.related_anime_id ?? undefined) : undefined,
+    relatedAnime:
+      row.category === "manga" ? options.relatedAnime : undefined,
+    characters: isAnime ? (options.characters ?? []) : undefined,
+    audioPath:
+      options.includePrivateAudioPath && row.category === "music"
+        ? (row.audio_path ?? undefined)
+        : undefined,
+    audioUrl: row.category === "music" ? options.audioUrl : undefined,
     isSampleData: Boolean(row.is_sample_data),
   };
 }
@@ -216,13 +299,23 @@ export function mapDbDiaryEntryToDomain(
   };
 }
 
+function normalizeInterestCategory(cat: string): MediaCategory {
+  if (cat === "manga-books") return "manga";
+  if (cat === "dramas-series") return "dramas";
+  if (isActiveCategory(cat)) return cat;
+  return "gaming";
+}
+
 export function mapDbOwnerProfileToDomain(
   row: DbOwnerProfileRow
 ): OwnerProfile {
   const extras = row.social_links ?? {};
   const rawInterests = extras.interests;
   const interests: OwnerInterest[] = Array.isArray(rawInterests)
-    ? (rawInterests as OwnerInterest[])
+    ? (rawInterests as OwnerInterest[]).map((interest) => ({
+        ...interest,
+        category: normalizeInterestCategory(String(interest.category)),
+      }))
     : OWNER_CONFIG.interests;
 
   return {
